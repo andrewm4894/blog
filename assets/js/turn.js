@@ -291,3 +291,79 @@
   root.querySelector('.plugs-hint').hidden = false;
   render();
 })();
+
+(function () {
+  // Compaction with the plugin's default trigger. Message and summary sizes are made up.
+  var WINDOW = 1000000;
+  var TRIGGER = Math.floor(Math.min(WINDOW * 0.9, WINDOW - 32768));
+  var FIXED = 30000;
+  var WORK = 145000;
+  var CHECKPOINT = 40000;
+
+  var root = document.getElementById('fill');
+  var status = root.querySelector('.fill-status');
+  var bars = {
+    model: root.querySelector('.fill-model .fill-parts'),
+    log: root.querySelector('.fill-log .fill-parts')
+  };
+  var model, log;
+
+  function total(parts) {
+    return parts.reduce(function (sum, part) { return sum + part.size; }, 0);
+  }
+
+  function draw(name, parts, scale) {
+    bars[name].textContent = '';
+    parts.forEach(function (part) {
+      var block = document.createElement('i');
+      block.className = 'is-' + part.kind;
+      block.style.width = part.size / scale * 100 + '%';
+      bars[name].appendChild(block);
+    });
+    root.querySelector('[data-size="' + name + '"]').textContent = total(parts).toLocaleString('en') + ' tokens';
+  }
+
+  function render(text) {
+    status.textContent = text;
+    draw('model', model, WINDOW);
+    draw('log', log, Math.max(WINDOW, total(log)));
+    root.querySelector('[data-fill="compact"]').disabled = !model.some(function (p) { return p.kind === 'history'; });
+  }
+
+  function compact() {
+    var checkpoint = { kind: 'checkpoint', size: CHECKPOINT };
+    model = [model[0], checkpoint];
+    log.push(checkpoint);
+  }
+
+  var actions = {
+    work: function () {
+      var full = total(model) >= TRIGGER;
+      if (full) compact();
+      var part = { kind: 'history', size: WORK };
+      model.push(part);
+      log.push(part);
+      if (full) render('Compacted before the next step, then carried on.');
+      else if (total(model) >= TRIGGER) render('Past the limit. It will compact before the next step.');
+      else render('There is still room.');
+    },
+    compact: function () {
+      compact();
+      render('Compacted because you asked.');
+    },
+    reset: function () {
+      model = [{ kind: 'fixed', size: FIXED }];
+      log = model.slice();
+      render('A new session. Do some work to fill it up.');
+    }
+  };
+
+  root.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-fill]');
+    if (button) actions[button.dataset.fill]();
+  });
+
+  root.querySelector('.fill-limit').style.left = TRIGGER / WINDOW * 100 + '%';
+  root.hidden = false;
+  actions.reset();
+})();

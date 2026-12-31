@@ -276,6 +276,16 @@ figcaption {
   border-radius: 8px;
 }
 
+.home-intro h1 s {
+  color: var(--muted);
+  text-decoration-thickness: 0.08em;
+}
+
+.rebrand {
+  display: block;
+  margin-top: 0.35em;
+}
+
 .intro-copy {
   max-width: 42rem;
   color: var(--muted);
