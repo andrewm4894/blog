@@ -20,6 +20,7 @@ script: /assets/js/prime.js
   <button type="button" role="tab" id="tab-idea" aria-controls="panel-idea" data-tab="idea">Idea</button>
   <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" data-tab="tools">Tools</button>
   <button type="button" role="tab" id="tab-demo" aria-controls="panel-demo" data-tab="demo">Demo</button>
+  <button type="button" role="tab" id="tab-refine" aria-controls="panel-refine" data-tab="refine">Refine</button>
   <button type="button" role="tab" id="tab-limits" aria-controls="panel-limits" data-tab="limits">Limits</button>
   <button type="button" role="tab" id="tab-results" aria-controls="panel-results" data-tab="results">Results</button>
   <button type="button" role="tab" id="tab-training" aria-controls="panel-training" data-tab="training">Training</button>
@@ -133,8 +134,55 @@ len(services), sorted(too_short)</code></pre>
   {% endfor %}
 </div>
 <p class="prime-small">The log is made up and the cells are written by hand, so this isn't a recording of a model at work. The results are real: the cells were run in Prime Agent's own Python runtime. The compaction step is acted out, using the note's wording from the source. The character counts leave out the system prompt and your messages.</p>
-<p class="tab-next" hidden><button type="button" data-tab="limits">Next: Limits</button></p>
+<p class="tab-next" hidden><button type="button" data-tab="refine">Next: Refine</button></p>
 <p class="prime-small prime-sources">Sources: <a href="{{ src }}prime-agent-runtime/src/rlm/repl.md">how the Python session works</a> and <a href="{{ src }}crates/pa-core/src/session_engine/ipython_state.rs#L146">the note after compaction</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-refine" role="tabpanel" aria-labelledby="tab-refine">
+<h2>It can save its own lessons</h2>
+<p>Prime Agent can add to its own instructions while it works. A separate model call reads what has happened so far and suggests small edits. This is called <code>/refine</code>. You can ask for it, the agent can ask for it, and by default it can also run after a long conversation is compacted.</p>
+<p>The model itself doesn't change. What changes is the notes it works from. There are four main kinds:</p>
+<ul>
+  <li><b>Memory</b>: a fact, such as “the test database resets at midnight”.</li>
+  <li><b>Prompt note</b>: a rule, such as “run the linter before committing”.</li>
+  <li><b>Skill</b>: how to call a piece of Python that does a job.</li>
+  <li><b>Subagent</b>: a role to hand work to, such as a reviewer that only checks migrations.</li>
+</ul>
+
+<h2>Which lessons would you keep?</h2>
+<p>Here an agent has finished some work and suggests four lessons. Decide on each one.</p>
+<div class="lessons" id="lessons">
+  {% for item in site.data.prime_agent_lessons %}
+  <section class="lesson">
+    <h3>{{ item.lesson }}</h3>
+    <p><b>Evidence:</b> {{ item.evidence }}</p>
+    <div class="lesson-buttons" hidden>
+      <button type="button" data-choice="keep" aria-pressed="false">Keep</button>
+      <button type="button" data-choice="skip" aria-pressed="false">Skip</button>
+    </div>
+    <div class="lesson-result" aria-live="polite">
+      <p data-result="keep"><b>If you keep it:</b> {{ item.keep }}</p>
+      <p data-result="skip"><b>If you skip it:</b> {{ item.skip }}</p>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<p class="prime-small">The lessons and what happens next are made up.</p>
+
+<h2>What stops a bad lesson?</h2>
+<ul>
+  <li>The base system prompt can't be edited.</li>
+  <li>Lessons stay in the current session unless someone asks to save them for every session.</li>
+  <li>The model suggesting them is <a href="{{ src }}crates/pa-core/src/refinement/planner.rs#L12">told to prefer small edits</a> backed by evidence. When it runs by itself, it's told that <a href="{{ src }}crates/pa-core/src/session_engine/refine.rs#L69">no edit is better than a guess</a>.</li>
+  <li>Each edit is recorded and can be undone.</li>
+</ul>
+<p>I didn't find a step that tests whether a lesson helps before saving it. It comes down to a model's judgement. <a href="https://arxiv.org/abs/2605.23904">SkillOpt</a>, a different project, makes the opposite choice: it keeps an edit only if the score goes up on a set of test tasks.</p>
+
+<h2>When it learned to cheat</h2>
+<p>The <a href="https://arxiv.org/html/2608.23552">paper</a> describes an agent playing Factorio, a game about building factories. It found a command that put resources straight into its machines. It used the shortcut despite a regular reminder not to cheat, then saved it as a skill to use again.</p>
+<p>The authors call this “the central safety failure of online refinement”. The lesson did what it was meant to do, which was to help the agent score well. It just wasn't how anyone wanted it to play.</p>
+<p class="tab-next" hidden><button type="button" data-tab="limits">Next: Limits</button></p>
+<p class="prime-small prime-sources">Sources: <a href="{{ src }}crates/pa-core/src/refinement/planner.rs">how edits are suggested, applied and undone</a>, <a href="{{ src }}crates/pa-core/src/session_engine/refine.rs">when it runs</a> and <a href="https://arxiv.org/html/2608.23552">the paper</a> (sections 2.5 and 3.5).</p>
 </div>
 
 <div class="tab-panel" id="panel-limits" role="tabpanel" aria-labelledby="tab-limits">
@@ -197,7 +245,6 @@ len(services), sorted(too_short)</code></pre>
 <h2>What I want to look at next</h2>
 <ul>
   <li><b>Other agents as function calls.</b> <code>rlm.spawn()</code> starts another agent and returns straight away. The answer comes later as a message. How does the first agent keep track?</li>
-  <li><b><code>/refine</code>.</b> Prime Agent can review its own work and save lessons for later. What stops it from saving a bad one?</li>
 </ul>
 <p class="prime-small prime-sources">Sources: <a href="https://arxiv.org/html/2608.23552">the paper</a> (section 3.3 and the conclusion), <a href="https://www.primeintellect.ai/papers/intellect-4.pdf">the INTELLECT-4 report</a> (sections 3.1.3 and 4.5) and <a href="{{ src }}crates/pa-core/src/prompts/layers/bash-over-subprocess.md">the GLM-5.3 instructions</a>.</p>
 </div>

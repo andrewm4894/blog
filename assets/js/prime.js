@@ -79,3 +79,26 @@
   root.classList.add('is-stepping');
   render();
 })();
+
+(function () {
+  // The lessons. Without JavaScript both outcomes are shown.
+  document.querySelectorAll('.lesson').forEach(function (lesson) {
+    var buttons = lesson.querySelector('.lesson-buttons');
+    var results = lesson.querySelectorAll('[data-result]');
+
+    function choose(choice) {
+      buttons.querySelectorAll('button').forEach(function (button) {
+        button.setAttribute('aria-pressed', button.dataset.choice === choice);
+      });
+      results.forEach(function (result) { result.hidden = result.dataset.result !== choice; });
+    }
+
+    buttons.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-choice]');
+      if (button) choose(button.dataset.choice);
+    });
+
+    buttons.hidden = false;
+    choose(null);
+  });
+})();
