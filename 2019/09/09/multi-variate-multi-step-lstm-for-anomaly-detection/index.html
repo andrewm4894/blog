@@ -36,9 +36,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/site.css?v=20260418222615">
+    <link rel="stylesheet" href="/assets/css/site.css?v=20261231181623">
 
-    <!-- PostHog Analytics -->
+    
+      <!-- PostHog Analytics -->
 <script>
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init Re Cs Fs Pe Rs Ms capture Ve calculateEventProperties Ds register register_once register_for_session unregister unregister_for_session zs getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty js As createPersonProfile Ns Is Us opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing Os debug I Ls getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
     posthog.init('zR4pStMtxgP3wJ27vIjQJvZNXwMWqZlzP0x4dKbHOHg', {
@@ -49,9 +50,10 @@
 </script>
 
 
-    <!-- Statsig Analytics -->
+      <!-- Statsig Analytics -->
 <script src="https://cdn.jsdelivr.net/npm/@statsig/js-client@3/build/statsig-js-client+session-replay+web-analytics.min.js?apikey=client-lBub6pXMzDclXiWDv0dqy8umPjlZEI4okTcJdZoBTfF">
 </script>
+    
   </head>
   <body class="layout-post">
     <div class="site-shell">
@@ -122,7 +124,10 @@
 
 <p><em>Note: There is a</em> <a href="https://github.com/andrewm4894/keras_learn/blob/master/Pipfile"><em>Pipfile here</em></a> <em>that shows the Python libraries needed. If you are not familiar, you should really check out</em> <a href="https://pipenv.readthedocs.io/en/latest/basics/https://pipenv.readthedocs.io/en/latest/basics/"><em>pipenv</em></a><em>, its really useful once you play with it a bit.</em></p>
 
-<p>https://gist.github.com/andrewm4894/4540e23d86fa02859191a38998661849#file-keras_lstm_multi_imports_and_params-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/4540e23d86fa02859191a38998661849.js"></script>
+
+</div>
 
 <h2 id="id-fake-data">Fake Data!</h2>
 
@@ -144,7 +149,10 @@
 
 <p>So this ‘broken’ data is the data that we should see the model struggle with in terms of prediction error. It’s this error (aggregated and summarized in some way, e.g. turned into a z-score) that you could then use to drive an anomaly score (you could also use loss from the continually re-training on new data whereby the training loss should initially spike once the broken data comes into the system but over time the training would then adapt the model to the new data).</p>
 
-<p>https://gist.github.com/andrewm4894/417f54744ccf1e8a909c9e373abd21fd#file-keras_lstm_multi_generate_fake_data_normal-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/417f54744ccf1e8a909c9e373abd21fd.js"></script>
+
+</div>
 
 <p>This gives us our normal-ish real word looking data that we will use to train the model.</p>
 
@@ -162,7 +170,10 @@
 
 <p>To make our ‘broken’ data (called data_new in the code) i lazily just copy the ‘normal’ data but mess up a segment of it with some random noise.</p>
 
-<p>https://gist.github.com/andrewm4894/62174bbf299ecb36cada254314290644#file-keras_lstm_multi_generate_fake_data_broken-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/62174bbf299ecb36cada254314290644.js"></script>
+
+</div>
 
 <p>And so below we can see our ‘broken’ data. I’ve set the broken segment to be quite wide here and its very obvious the broken data is totally different. The hope is that in reality the model once trained would be good at picking up much more nuanced changes in the data that are less obvious to the human eye.</p>
 
@@ -194,21 +205,33 @@
   <li><strong>yhat_to_df_out()</strong> : This function take’s in the model formatted training data and model formatted prediction outputs and wraps all the above functions to make a nice little “df_out” dataframe that has everything we want in it and is one row one observation so lines up more naturally with the original data.</li>
 </ul>
 
-<p>https://gist.github.com/andrewm4894/58179c6e240163a45dc2acff1843f7f2#file-keras_lstm_multi_helper_functions-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/58179c6e240163a45dc2acff1843f7f2.js"></script>
+
+</div>
 
 <h2 id="id-build--train-the-model">Build &amp; Train The Model</h2>
 
 <p>Below code builds the model, trains it and also calls predict on all the training data be able to get errors on the original ‘normal’ training data.</p>
 
-<p>https://gist.github.com/andrewm4894/48fa72cf730eead43f3ce54cdb3842cb#file-keras_lstm_multi_build_and_train-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/48fa72cf730eead43f3ce54cdb3842cb.js"></script>
+
+</div>
 
 <p>We then call our “do everything” yhat_to_df_out() function on the training data and the predictions from the model.</p>
 
-<p>https://gist.github.com/andrewm4894/9b8c108661fc640325f6be774a0a1861#file-keras_lstm_multi_make_df_out-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/9b8c108661fc640325f6be774a0a1861.js"></script>
+
+</div>
 
 <p>Now we can plot lots of things from df_out. For example here are the errors averaged across all five features are each timestep prediction horizon.</p>
 
-<p>https://gist.github.com/andrewm4894/50bf96cc87ac37079c55516f4068a4b6#file-keras_lstm_multi_plot_error_avg-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/50bf96cc87ac37079c55516f4068a4b6.js"></script>
+
+</div>
 
 <p><img src="/assets/images/2019-09-09-multi-variate-multi-step-lstm-for-anomaly-detection/1_6HBimTV7Bete2b2_iB9gTw.jpeg" alt="" /></p>
 
@@ -222,7 +245,10 @@
 
 <p>So now that we have our model trained on our ‘normal’ data we can use it to see how well it does at predicting our new ‘broken’ data.</p>
 
-<p>https://gist.github.com/andrewm4894/fdb8ac2b8e8624e2a13e84b399f0faa1#file-keras_lstm_multi_build_and_train_new_broken_data-py</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/fdb8ac2b8e8624e2a13e84b399f0faa1.js"></script>
+
+</div>
 
 <figure>
 
@@ -260,27 +286,6 @@
       </a>
     
   </nav>
-
-  <section class="comments-panel">
-    <h2>Comments</h2>
-    <div id="comments">
-      <script src="https://giscus.app/client.js"
-              data-repo="andrewm4894/blog"
-              data-repo-id=""
-              data-category="General"
-              data-category-id=""
-              data-mapping="pathname"
-              data-strict="0"
-              data-reactions-enabled="1"
-              data-emit-metadata="0"
-              data-input-position="bottom"
-              data-theme="preferred_color_scheme"
-              data-lang="en"
-              crossorigin="anonymous"
-              async>
-      </script>
-    </div>
-  </section>
 </article>
 
       </main>

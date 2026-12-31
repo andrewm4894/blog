@@ -36,9 +36,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/site.css?v=20260418222615">
+    <link rel="stylesheet" href="/assets/css/site.css?v=20261231181623">
 
-    <!-- PostHog Analytics -->
+    
+      <!-- PostHog Analytics -->
 <script>
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init Re Cs Fs Pe Rs Ms capture Ve calculateEventProperties Ds register register_once register_for_session unregister unregister_for_session zs getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty js As createPersonProfile Ns Is Us opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing Os debug I Ls getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
     posthog.init('zR4pStMtxgP3wJ27vIjQJvZNXwMWqZlzP0x4dKbHOHg', {
@@ -49,9 +50,10 @@
 </script>
 
 
-    <!-- Statsig Analytics -->
+      <!-- Statsig Analytics -->
 <script src="https://cdn.jsdelivr.net/npm/@statsig/js-client@3/build/statsig-js-client+session-replay+web-analytics.min.js?apikey=client-lBub6pXMzDclXiWDv0dqy8umPjlZEI4okTcJdZoBTfF">
 </script>
+    
   </head>
   <body class="layout-post">
     <div class="site-shell">
@@ -112,11 +114,17 @@
 
 <p>In a folder where we want the code to live we run the below to install Serverless if needed, and pull down the <em>google-python-simple-http-endpoint</em> template and save it into a new Serverless project called <em>handle-github-events</em>.</p>
 
-<p>https://gist.github.com/andrewm4894/46d292132ed99d99937e3e3558fb78d3</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/46d292132ed99d99937e3e3558fb78d3.js"></script>
+
+</div>
 
 <p>The approach i am taking also depends on using a .env file to handle secrets and enviornmental variables so we also need to install the <a href="https://serverless.com/plugins/serverless-dotenv-plugin/">serverless-dotenv-plugin</a>, and run npm install for everything else we need.</p>
 
-<p>https://gist.github.com/andrewm4894/ba719ffb96218c18337f9b0d41487c18</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/ba719ffb96218c18337f9b0d41487c18.js"></script>
+
+</div>
 
 <h2 id="id-step-2---cloud-function">Step 2 - Cloud Function</h2>
 
@@ -131,11 +139,17 @@
   <li>Return as the response to Github some info about the event.</li>
 </ol>
 
-<p>https://gist.github.com/andrewm4894/6e3b6d1a7c9ba185d685ca98bb59f5b5</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/6e3b6d1a7c9ba185d685ca98bb59f5b5.js"></script>
+
+</div>
 
 <p>Our serverless.yml file looks like below. Note that it is pulling environment variables required for serverless to deploy from a .env file you would need to create yourself (<a href="https://github.com/andrewm4894/cloud-functions/blob/master/handle-github-events/.env.example">here</a> is an example in the repo).</p>
 
-<p>https://gist.github.com/andrewm4894/b465ec54dc1aa09f5a32132f5ad8528a</p>
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/b465ec54dc1aa09f5a32132f5ad8528a.js"></script>
+
+</div>
 
 <h2 id="id-step-3---deploy">Step 3 - Deploy</h2>
 
@@ -250,27 +264,6 @@ Serverless: Removing old artifacts...
       </a>
     
   </nav>
-
-  <section class="comments-panel">
-    <h2>Comments</h2>
-    <div id="comments">
-      <script src="https://giscus.app/client.js"
-              data-repo="andrewm4894/blog"
-              data-repo-id=""
-              data-category="General"
-              data-category-id=""
-              data-mapping="pathname"
-              data-strict="0"
-              data-reactions-enabled="1"
-              data-emit-metadata="0"
-              data-input-position="bottom"
-              data-theme="preferred_color_scheme"
-              data-lang="en"
-              crossorigin="anonymous"
-              async>
-      </script>
-    </div>
-  </section>
 </article>
 
       </main>
