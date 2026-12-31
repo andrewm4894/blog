@@ -1,75 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T18:58:07+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
-</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">Nudging an agent out of a loop</title><link href="https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop/" rel="alternate" type="text/html" title="Nudging an agent out of a loop" /><published>2026-12-31T12:00:00+00:00</published><updated>2026-12-31T12:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop/">&lt;p&gt;Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
-
-
-&lt;p&gt;This follows on from &lt;a href=&quot;/2026/12/31/one-turn-through-deepseek-harness/&quot;&gt;One turn through DeepSeek Harness&lt;/a&gt;, which covers the loop itself.&lt;/p&gt;
-
-&lt;section class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
-  &lt;h2&gt;You be the model&lt;/h2&gt;
-  &lt;p&gt;Make some tool calls. Try the first one three times.&lt;/p&gt;
-  &lt;div class=&quot;nudge-body&quot;&gt;
-    &lt;div class=&quot;nudge-controls&quot;&gt;
-      &lt;div class=&quot;nudge-buttons&quot;&gt;
-        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeout&quot;}&apos;&gt;grep &quot;timeout&quot;&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeouts&quot;}&apos;&gt;grep &quot;timeouts&quot;&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-tool=&quot;todo_write&quot; data-args=&apos;{&quot;todos&quot;:[&quot;Find the timeout&quot;]}&apos;&gt;todo_write&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-tool=&quot;job_output&quot; data-args=&apos;{&quot;job_id&quot;:&quot;job-1&quot;}&apos;&gt;job_output&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-user&gt;New user message&lt;/button&gt;
-      &lt;/div&gt;
-      &lt;p class=&quot;nudge-state&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
-      &lt;p class=&quot;nudge-presets&quot;&gt;Or play a run:
-        &lt;button type=&quot;button&quot; data-play=&quot;stuck&quot;&gt;a stuck agent&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-play=&quot;todos&quot;&gt;a loop with to-do updates in between&lt;/button&gt;
-        &lt;button type=&quot;button&quot; data-play=&quot;near&quot;&gt;two calls taking turns&lt;/button&gt;
-      &lt;/p&gt;
-      &lt;button type=&quot;button&quot; class=&quot;nudge-clear&quot; data-clear&gt;Clear&lt;/button&gt;
-    &lt;/div&gt;
-    &lt;div class=&quot;nudge-log&quot; tabindex=&quot;0&quot; role=&quot;log&quot; aria-label=&quot;Conversation&quot;&gt;
-      &lt;p class=&quot;nudge-empty&quot;&gt;Your calls will appear here.&lt;/p&gt;
-      &lt;ol&gt;&lt;/ol&gt;
-    &lt;/div&gt;
-  &lt;/div&gt;
-&lt;/section&gt;
-
-&lt;h2&gt;The rules&lt;/h2&gt;
-&lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Same tool, same arguments.&lt;/strong&gt; That&apos;s what counts as a repeat. The order of the arguments doesn&apos;t matter, but any other difference does. A different call starts the count again.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Reminders come at 3, 5 and 8.&lt;/strong&gt; The first is general. The later ones name the tool, the count and the arguments.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Some tools don&apos;t count.&lt;/strong&gt; Updating a to-do list between two identical searches doesn&apos;t hide the loop, so &lt;code&gt;todo_write&lt;/code&gt; is ignored.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Some tools reset the count.&lt;/strong&gt; Reading a background job with &lt;code&gt;job_output&lt;/code&gt; means something may have changed, so searching again is reasonable. If that read fails, it counts like any other call.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;A new message from you resets it too.&lt;/strong&gt;&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Denied calls count.&lt;/strong&gt; A model that keeps asking for something it isn&apos;t allowed to do is also stuck.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2&gt;How it fits into the loop&lt;/h2&gt;
-&lt;p&gt;The plugin listens in two places. Before a step, at &lt;code&gt;agent/pre-step&lt;/code&gt;, it clears the count if you&apos;ve sent a message. After each tool call, at &lt;code&gt;tools/post-execute&lt;/code&gt;, it updates the count and may attach a reminder:&lt;/p&gt;
-
-&lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/post-execute&apos;, async (exec, result, next) =&amp;gt; {
-  const reminder = observe(exec, result)
-  const downstream = await next()
-  if (!reminder) return downstream
-  return {
-    ...downstream,
-    additionalContexts: prependContext(reminder, downstream.additionalContexts),
-  }
-})&lt;/code&gt;&lt;/pre&gt;
-
-&lt;p&gt;Calling &lt;code&gt;next()&lt;/code&gt; lets every other plugin have its say. The reminder is added alongside their answer, and the tool&apos;s own result stays as it was.&lt;/p&gt;
-&lt;p&gt;The loop then logs the reminder as a &lt;code&gt;user/message&lt;/code&gt;, labeled as coming from this plugin, and the model sees it on its next request. The count itself isn&apos;t logged. It lives in memory, so resuming a saved session starts again from zero.&lt;/p&gt;
-
-&lt;h2&gt;What it misses&lt;/h2&gt;
-&lt;ul&gt;
-  &lt;li&gt;&lt;strong&gt;Near-identical calls.&lt;/strong&gt; Alternate between two searches and the count never gets past 1.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Long loops.&lt;/strong&gt; After the eighth call it goes quiet, however long the loop runs.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Useful repeats.&lt;/strong&gt; Checking something that really is changing still gets a reminder, unless that tool is on the reset list.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2&gt;Does it help?&lt;/h2&gt;
-&lt;p&gt;The plugin&apos;s README explains what it does, but doesn&apos;t say how often a reminder gets a model unstuck. To find out, I&apos;d run the same tasks with the plugin on and off, using the same model, and compare how many get finished and how many repeated calls they make. I&apos;d also include tasks where repeating a call is the right thing to do.&lt;/p&gt;
-&lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
-
-&lt;h2&gt;Sources&lt;/h2&gt;
-&lt;p&gt;The rules and the code come from the plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;source&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;, and the settings from the harness&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;, all as of 29 December 2026. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, repeat-tool-reminder, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.</summary></entry><entry><title type="html">One turn through DeepSeek Harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="One turn through DeepSeek Harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T19:34:05+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">One turn through DeepSeek Harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="One turn through DeepSeek Harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
 
 &lt;p&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
 
@@ -191,6 +121,66 @@
     &lt;/aside&gt;
   &lt;/div&gt;
 
+  &lt;section class=&quot;turn-after&quot; id=&quot;stuck&quot;&gt;
+    &lt;h2&gt;When the model gets stuck&lt;/h2&gt;
+    &lt;p&gt;That turn went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
+    &lt;h3&gt;You be the model&lt;/h3&gt;
+    &lt;p&gt;Make some tool calls. Try the first one three times.&lt;/p&gt;
+    &lt;div class=&quot;nudge-body&quot;&gt;
+      &lt;div class=&quot;nudge-controls&quot;&gt;
+        &lt;div class=&quot;nudge-buttons&quot;&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeout&quot;}&apos;&gt;grep &quot;timeout&quot;&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeouts&quot;}&apos;&gt;grep &quot;timeouts&quot;&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;todo_write&quot; data-args=&apos;{&quot;todos&quot;:[&quot;Find the timeout&quot;]}&apos;&gt;todo_write&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;job_output&quot; data-args=&apos;{&quot;job_id&quot;:&quot;job-1&quot;}&apos;&gt;job_output&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-user&gt;New user message&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;nudge-state&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+        &lt;p class=&quot;nudge-presets&quot;&gt;Or play a run:
+          &lt;button type=&quot;button&quot; data-play=&quot;stuck&quot;&gt;a stuck agent&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-play=&quot;todos&quot;&gt;a loop with to-do updates in between&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-play=&quot;near&quot;&gt;two calls taking turns&lt;/button&gt;
+        &lt;/p&gt;
+        &lt;button type=&quot;button&quot; class=&quot;nudge-clear&quot; data-clear&gt;Clear&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;nudge-log&quot; tabindex=&quot;0&quot; role=&quot;log&quot; aria-label=&quot;Conversation&quot;&gt;
+        &lt;p class=&quot;nudge-empty&quot;&gt;Your calls will appear here.&lt;/p&gt;
+        &lt;ol&gt;&lt;/ol&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h3&gt;The rules&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Same tool, same arguments.&lt;/strong&gt; That&apos;s a repeat. The order of the arguments doesn&apos;t matter, but any other difference starts the count again.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Reminders come at 3, 5 and 8.&lt;/strong&gt; The first is general. The later ones name the tool, the count and the arguments.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Some tools don&apos;t count.&lt;/strong&gt; Updating a to-do list between two identical searches doesn&apos;t hide the loop.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Some things reset the count.&lt;/strong&gt; A new message from you does. So does successfully reading a background job, because something may have changed.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Denied calls count.&lt;/strong&gt; A model that keeps asking for something it isn&apos;t allowed to do is also stuck.&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;How it hooks in&lt;/h3&gt;
+    &lt;p&gt;It uses two of the hooks from the walkthrough. At &lt;code&gt;agent/pre-step&lt;/code&gt; it clears the count if you&apos;ve sent a message. At &lt;code&gt;tools/post-execute&lt;/code&gt; it updates the count and may attach a reminder:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/post-execute&apos;, async (exec, result, next) =&amp;gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;Calling &lt;code&gt;next()&lt;/code&gt; lets every other plugin have its say, and the tool&apos;s own result stays as it was. The loop logs the reminder as a &lt;code&gt;user/message&lt;/code&gt;, labeled as coming from this plugin, so the model sees it on its next request. The count isn&apos;t logged, so resuming a saved session starts again from zero.&lt;/p&gt;
+
+    &lt;h3&gt;Does it help?&lt;/h3&gt;
+    &lt;p&gt;The plugin&apos;s README doesn&apos;t say how often a reminder gets a model unstuck. To find out, I&apos;d run the same tasks with the plugin on and off and compare how many get finished and how many repeated calls they make. I&apos;d include tasks where repeating a call is the right thing to do.&lt;/p&gt;
+    &lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
+  &lt;/section&gt;
+
   &lt;section class=&quot;turn-after&quot;&gt;
     &lt;h2&gt;Check yourself&lt;/h2&gt;
     &lt;details&gt;
@@ -202,13 +192,14 @@
       &lt;p&gt;Everything already saved to the log, but none of the partial reply. It&apos;s only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.&lt;/p&gt;
     &lt;/details&gt;
     &lt;details&gt;
-      &lt;summary&gt;The model keeps making the same tool call. How could a plugin nudge it without changing the loop?&lt;/summary&gt;
-      &lt;p&gt;Count the calls at &lt;code&gt;tools/post-execute&lt;/code&gt; and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;repeat-tool-reminder&lt;/a&gt; plugin does this, and I look at it in &lt;a href=&quot;/2026/12/31/nudging-an-agent-out-of-a-loop/&quot;&gt;Nudging an agent out of a loop&lt;/a&gt;.&lt;/p&gt;
+      &lt;summary&gt;The model alternates between two searches, forever. When does the reminder arrive?&lt;/summary&gt;
+      &lt;p&gt;Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.&lt;/p&gt;
     &lt;/details&gt;
 
     &lt;h2&gt;Sources&lt;/h2&gt;
     &lt;p&gt;The events come from &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; in the project&apos;s test fixtures. The harness is real, but the model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, including the user message. The order and event names are unchanged.&lt;/p&gt;
     &lt;p&gt;The explanation follows &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s source&lt;/a&gt;, the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md#turn-flow&quot;&gt;architecture guide&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;, all as of 29 December 2026. The project is in developer preview, so details will change.&lt;/p&gt;
+    &lt;p&gt;The loop plugin&apos;s rules and code come from its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;source&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;, and its settings from the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;
   &lt;/section&gt;
 &lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
 
@@ -321,4 +312,116 @@
   &lt;li&gt;
     &lt;p&gt;One of my hot takes over last few years was that SQL is the new excel, but maybe Malloy could also be the new excel.&lt;/p&gt;
   &lt;/li&gt;
-&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry></feed>
+&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry><entry><title type="html">Painless Anomaly Detection with Apache Airflow</title><link href="https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow/" rel="alternate" type="text/html" title="Painless Anomaly Detection with Apache Airflow" /><published>2023-05-18T00:00:00+00:00</published><updated>2023-05-18T00:00:00+00:00</updated><id>https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow</id><content type="html" xml:base="https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow/">&lt;p&gt;Data observability &lt;em&gt;is&lt;/em&gt; so hot right now…but do you know what’s also hot? Using some tried and tested ingredients like &lt;a href=&quot;https://airflow.apache.org/&quot;&gt;Apache Airflow&lt;/a&gt; and &lt;a href=&quot;https://pyod.readthedocs.io/en/latest/&quot;&gt;PyOD&lt;/a&gt; to perform painless anomaly detection on your key business metrics.&lt;/p&gt;
+
+&lt;p&gt;You don’t need to run off and buy an (expensive!) subscription for the latest hot data observability Sass offering (there is lots and some of them are great in my experience, &lt;a href=&quot;https://www.metaplane.dev/&quot;&gt;Metaplane&lt;/a&gt; does a lot really well here in my opinion but i am of course not familiar with all of tools - &lt;a href=&quot;https://mattturck.com/mad2023/&quot;&gt;obligatory crazy landscape picture&lt;/a&gt;).&lt;/p&gt;
+
+&lt;p&gt;If instead, you want to keep things simple to begin with, you probably already have most of the main ingredients you need for a pretty decent anomaly detection stack on whatever metrics you want - using our old friend Airflow and &lt;a href=&quot;https://pypi.org/project/airflow-provider-anomaly-detection/&quot;&gt;this&lt;/a&gt; new anomaly detection provider package I built because I just love anomaly detection that much.&lt;/p&gt;
+
+&lt;p&gt;(I really do - metrics are everywhere so we need decent anomaly detection to avoid overload, anomaly detection is a great mix of art and science as can be quite subjective, and decent anomaly detection should some-day kill all dashboards!!!)&lt;/p&gt;
+
+&lt;h2 id=&quot;id-anomaly-detection-airflow-provider&quot;&gt;Anomaly detection Airflow provider&lt;/h2&gt;
+
+&lt;p&gt;So here is the &lt;strong&gt;TL;DR;&lt;/strong&gt; (if curious for more detail check out the project &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection&quot;&gt;README&lt;/a&gt; on GitHub).&lt;/p&gt;
+
+&lt;p&gt;An Airflow Provider for Anomaly Detection:&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;
+    &lt;p&gt;You define “metrics batches” in some sql (for example, &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/blob/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag/sql/metrics/metrics_hourly.sql&quot;&gt;here&lt;/a&gt; is the “metrics_hourly” batch in the example dag).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Some yaml configuration fun (you can just use the defaults) for params of config you might want to change (for example, &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/blob/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag/config/metrics_hourly.yaml&quot;&gt;here&lt;/a&gt; is the config for the “metrics_hourly” batch).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;You get some alerts via email (which you can just use for Slack etc too) when metrics look anomalous.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2 id=&quot;id-how-it-works&quot;&gt;How it works&lt;/h2&gt;
+
+&lt;p&gt;Really all this provider and example dag are doing is creating a set of 4 dags within airflow, one set for each “metric batch” you define (different “metric batches” can be for different frequency or subject areas - you can use them however you want as each metric batch is basically just templated jinja sql files and a corresponding yaml config file):&lt;/p&gt;
+
+&lt;ol&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;strong&gt;Ingestion&lt;/strong&gt;: Ingest each metric batch by running the sql and just appending the results (the metrics) to some table you can pointed it at.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;strong&gt;Training&lt;/strong&gt;: Train an anomaly detection model, one per metric within each metric batch, and save the trained model to a Google Cloud Storage (GCS) bucket.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;strong&gt;Scoring&lt;/strong&gt;: Use the model trained in step 2 to score recent data and save scored metrics to another table you have pointed it at.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;strong&gt;Alerting&lt;/strong&gt;: A dag that looks over recent scored metrics and just alerts based on traditional enough rolling thresholds on those scored metrics.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2 id=&quot;id-pros-vs-cons&quot;&gt;Pros vs. Cons&lt;/h2&gt;
+
+&lt;p&gt;Here are some pro’s and con’s to help you decide if using and getting involved in this project makes sense to you.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Pros&lt;/strong&gt;:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;You bring your SQL to define your metrics and let this provider do the rest.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Nice and simple alerts.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;A lot of us are already using Airflow for ETL type stuff so we are quite comfortable with it.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;This just packages up the problem into a few Airflow dags and so makes it all a bit easier to reason about and understand (as well as customize if you like).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;A lot of us also have business metrics in cloud data stores like Google BigQuery, AWS Redshift, and Snowflake etc so we don’t actually need to involve a new database layer in any of this - just let Airflow do the orchestration and work for ingestion, training and scoring.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;strong&gt;Cons&lt;/strong&gt;:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;Better suited for metric batches of stuff that does not need to be near real time - eg. hourly or daily business metrics are very well suited (it’s what I built this for).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Still a fairly immature project so more a case of try it yourself and see how it goes (I’d love some help :) ).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Some limits to the size and complexity of models that make sense - from my experience decent enough anomaly detection is totally possible with reasonable traditional ML models and sensible feature engineering.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Don’t really have the ability to build a workflow into the anomaly alerts just yet - you get an email when something looks strange and that’s that - we don’t have any incident management type workflows as part of this since that would be another fairly complex moving part we are avoiding for now.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2 id=&quot;id-get-involved&quot;&gt;Get involved!&lt;/h2&gt;
+
+&lt;p&gt;This project is very very easy to get involved in and I hope could end up being quite useful for the wider Airflow community - it’s crazy that we don’t really have easy ways to just get some decent anomaly detection on all our business metrics within the same context of the ETL’s and dags we create all the time in Airflow.&lt;/p&gt;
+
+&lt;p&gt;The basic core idea is, le’ts just use Airflow for a bit more than ETL’s - one way to frame the anomaly detection use case is just some ETL’s and a few small python tasks so Airflow is a perfect tool for this.&lt;/p&gt;
+
+&lt;p&gt;Feel free to make issues and PR’s in the Github repo: &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection&quot;&gt;https://github.com/andrewm4894/airflow-provider-anomaly-detection&lt;/a&gt;&lt;/p&gt;
+
+&lt;h2 id=&quot;id-useful-links&quot;&gt;Useful links&lt;/h2&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;Project &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main#readme&quot;&gt;README&lt;/a&gt;&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection#example-alert&quot;&gt;Example alert&lt;/a&gt; - An example of what an alert looks like.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main/anomaly-gallery&quot;&gt;Anomaly gallery&lt;/a&gt; - Some real world example i have been adding while dogfooding.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag&quot;&gt;Example dag&lt;/a&gt; - The example dag that ships with the provider. Best place to start and look around if just want to see what’s going on and already familiar with Airflow etc.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection#getting-started&quot;&gt;Getting started&lt;/a&gt; - How to play around and try it out yourself.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="airflow" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="airflow" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="python" /><summary type="html">Data observability is so hot right now…but do you know what’s also hot? Using some tried and tested ingredients like Apache Airflow and PyOD to perform painless anomaly detection on your key business metrics.</summary></entry></feed>
