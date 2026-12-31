@@ -326,21 +326,81 @@
 @media (max-width: 560px) {
   .tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, auto);
     gap: 0.35rem;
     border-bottom: 0;
   }
 
   .tabs button {
     margin: 0;
+    padding: 0 0.2rem;
     border: 1px solid var(--line-strong);
     border-radius: 6px;
     background: #fff;
-    font-size: 0.9rem;
+    font-size: 0.86rem;
   }
 
   .tabs button[aria-selected="true"] {
     background: var(--model-soft);
     color: var(--model);
   }
+}
+
+.lessons {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.5rem 0 1rem;
+}
+
+.lesson {
+  padding: 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.prime .lesson h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.lesson p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.lesson-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.lesson-buttons button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.lesson-buttons button[aria-pressed="true"] {
+  border-color: var(--model);
+  background: var(--model-soft);
+  color: var(--model);
+  font-weight: 600;
+}
+
+.lesson-buttons button:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.lesson-result p {
+  margin-top: 0.8rem;
 }
