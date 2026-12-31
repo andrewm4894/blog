@@ -1,0 +1,244 @@
+---
+title: "GEPA"
+date: 2026-12-31
+description: "Improving an agent's instructions by reading its failures and keeping more than one good version."
+categories:
+  - "learning"
+  - "llm"
+tags:
+  - "llm"
+  - "agents"
+layout: post
+stylesheet: /assets/css/gepa.css
+script: /assets/js/gepa.js
+---
+{% assign src = "https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/" %}
+{% assign blog = "https://gepa.dev/blog/2026/02/18/automatically-learning-skills-for-coding-agents/" %}
+<div class="gepa">
+<p><a href="https://github.com/gepa-ai/gepa">GEPA</a> is an open-source tool that improves text by testing it. The text can be a prompt, some code or a skill, which is a file of instructions an agent reads before a kind of task. These are my notes on how it works for skills, as of 31 December 2026.</p>
+
+<div class="tabs" role="tablist" aria-label="Sections" hidden>
+  <button type="button" role="tab" id="tab-idea" aria-controls="panel-idea" data-tab="idea">Idea</button>
+  <button type="button" role="tab" id="tab-demo" aria-controls="panel-demo" data-tab="demo">Demo</button>
+  <button type="button" role="tab" id="tab-climbing" aria-controls="panel-climbing" data-tab="climbing">Climbing</button>
+  <button type="button" role="tab" id="tab-results" aria-controls="panel-results" data-tab="results">Results</button>
+  <button type="button" role="tab" id="tab-limits" aria-controls="panel-limits" data-tab="limits">Limits</button>
+  <button type="button" role="tab" id="tab-thoughts" aria-controls="panel-thoughts" data-tab="thoughts">Thoughts</button>
+</div>
+
+<div class="tab-panel" id="panel-idea" role="tabpanel" aria-labelledby="tab-idea">
+<h2>Learn from what went wrong</h2>
+<p>The model doing the work never changes. Only its instructions do. GEPA goes round this loop until it runs out of budget:</p>
+
+<figure class="gepa-map">
+  <svg viewBox="0 0 480 352" role="img" aria-labelledby="gepa-map-title" font-family="IBM Plex Sans, sans-serif" font-size="15">
+    <title id="gepa-map-title">A loop. Pick a version of the skill, run it on a few practice tasks, have a second model read what happened and rewrite the skill, then test the new version. If it did better it joins the pool of versions. If not, it is thrown away.</title>
+    <defs><marker id="gepa-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+    <rect x="1" y="1" width="478" height="62" rx="6" fill="#eef5ec" stroke="#3d6b35"/>
+    <text x="240" y="28" text-anchor="middle" font-weight="600" fill="#3d6b35">Pool of skill versions</text>
+    <text x="240" y="49" text-anchor="middle" font-size="13.5" fill="#16181d">each one scored on the same set of cases</text>
+    <g fill="#fff" stroke="#9aa2af"><rect x="1" y="120" width="208" height="62" rx="6"/><rect x="1" y="238" width="208" height="62" rx="6"/><rect x="271" y="238" width="208" height="62" rx="6"/><rect x="271" y="120" width="208" height="62" rx="6"/></g>
+    <g text-anchor="middle" font-weight="600" fill="#16181d"><text x="105" y="147">1. Run it</text><text x="105" y="265">2. Read what happened</text><text x="375" y="265">3. Rewrite the skill</text><text x="375" y="147">4. Run it again</text></g>
+    <g text-anchor="middle" font-size="13.5" fill="#636b78"><text x="105" y="168">on a few practice tasks</text><text x="105" y="286">steps, score, feedback</text><text x="375" y="286">by a second model</text><text x="375" y="168">on the same tasks</text></g>
+    <g stroke="#636b78" stroke-width="1.5" fill="none"><path d="M105 64V118" marker-end="url(#gepa-arrow)"/><path d="M105 183V236" marker-end="url(#gepa-arrow)"/><path d="M210 269H269" marker-end="url(#gepa-arrow)"/><path d="M375 237V184" marker-end="url(#gepa-arrow)"/><path d="M375 119V65" marker-end="url(#gepa-arrow)"/></g>
+    <text x="117" y="96" font-size="13.5" fill="#636b78">pick one</text>
+    <text x="363" y="96" text-anchor="end" font-size="13.5" fill="#636b78">better? keep it</text>
+    <text x="240" y="336" text-anchor="middle" font-size="13.5" fill="#636b78">If it didn't do better, the new version is thrown away.</text>
+  </svg>
+</figure>
+
+<p>Two parts of this stand out to me.</p>
+
+<h3>The feedback is written down</h3>
+<p>A score of 0 says something failed. It doesn't say why. GEPA also passes along the agent's steps and any written feedback, such as a failed test's output. The second model gets the current instructions, the examples and the feedback, and is <a href="{{ src }}src/gepa/strategies/instruction_proposal.py#L151">asked to write a new version</a>.</p>
+
+<h3>It keeps more than one winner</h3>
+<p>The obvious approach is to always build on the version with the best average. GEPA instead looks at each case separately and asks which versions do best on it. A version with a worse average can stay if it's the only one that gets some hard case right. This is called Pareto selection. GEPA is short for Genetic-Pareto.</p>
+<p class="tab-next" hidden><button type="button" data-tab="demo">Next: Demo</button></p>
+<p class="gepa-small gepa-sources">Sources: <a href="https://arxiv.org/abs/2507.19457v2">the GEPA paper</a> (section 3 and algorithm 1), <a href="{{ src }}src/gepa/strategies/instruction_proposal.py#L151">the rewriting prompt</a> and <a href="{{ src }}src/gepa/strategies/acceptance.py">the rule for keeping a version</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+<h2>Teach a shop's agent about refunds</h2>
+<p>An online shop has an agent that answers refund requests. Every version of its skill is checked on four cases:</p>
+<ul class="cases">
+  <li><b>A</b> Arrived broken, bought last week. <span>Refund it.</span></li>
+  <li><b>B</b> Changed their mind after 45 days. <span>Say no.</span></li>
+  <li><b>C</b> Stopped working after 45 days. <span>Refund it.</span></li>
+  <li><b>D</b> Gave no order number. <span>Ask for it.</span></li>
+</ul>
+
+<div class="evolve" id="evolve">
+  <div class="evolve-controls" hidden>
+    <button type="button" data-go="-1">Back</button>
+    <button type="button" data-go="1">Next</button>
+    <span aria-live="polite"></span>
+  </div>
+  {% for step in site.data.gepa_steps %}
+  <section class="evolve-step">
+    <h3>{{ forloop.index }}. {{ step.title }}</h3>
+    <table>
+      <thead>
+        <tr><th scope="col" rowspan="2">Version</th><th scope="colgroup" colspan="4">Cases</th><th scope="colgroup" colspan="2">Chance of being picked next</th></tr>
+        <tr><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th><th scope="col">D</th><th scope="col">GEPA</th><th scope="col">Best average</th></tr>
+      </thead>
+      <tbody>
+        {% for row in step.rows %}<tr{% if row.fresh %} class="is-new"{% endif %}>
+          <th scope="row">{{ row.name }}</th>
+          {% if row.a %}<td class="is-pass"><span role="img" aria-label="pass">✓</span></td>{% else %}<td class="is-fail"><span role="img" aria-label="fail">✗</span></td>{% endif %}
+          {% if row.b %}<td class="is-pass"><span role="img" aria-label="pass">✓</span></td>{% else %}<td class="is-fail"><span role="img" aria-label="fail">✗</span></td>{% endif %}
+          {% if row.c %}<td class="is-pass"><span role="img" aria-label="pass">✓</span></td>{% else %}<td class="is-fail"><span role="img" aria-label="fail">✗</span></td>{% endif %}
+          {% if row.d %}<td class="is-pass"><span role="img" aria-label="pass">✓</span></td>{% else %}<td class="is-fail"><span role="img" aria-label="fail">✗</span></td>{% endif %}
+          <td{% if row.gepa == "0%" %} class="is-out"{% endif %}>{{ row.gepa }}</td>
+          <td{% if row.best == "0%" %} class="is-out"{% endif %}>{{ row.best }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p>{{ step.text }}</p>
+    <div class="skill">
+      <h4>Version {{ forloop.index }} of the skill</h4>
+      <ul>{% for line in step.skill %}<li{% if line.fresh %} class="is-new"{% endif %}>{{ line.text }}</li>{% endfor %}</ul>
+    </div>
+  </section>
+  {% endfor %}
+</div>
+<p class="gepa-small">The shop, the skill and the passes and fails are made up. The chances come from running GEPA's own selection code on them. If two versions tie, “best average” picks the older one. GEPA's chance depends on how many cases a version wins or ties, after dropping versions the others already cover.</p>
+
+<h2>What the last column misses</h2>
+<p>At step 3, always picking the best average would mean only ever editing version 3. Its 30-day rule is exactly what makes it fail C. An edit to version 3 could still fix that. But version 1 already gets C right, and GEPA gives it a 40% chance of being the next one to build on.</p>
+<p>In the paper, the practice tasks that produce the feedback are kept separate from the cases used for scoring. The model doing the rewriting never sees the scoring cases.</p>
+<p class="tab-next" hidden><button type="button" data-tab="climbing">Next: Climbing</button></p>
+<p class="gepa-small gepa-sources">Sources: <a href="{{ src }}src/gepa/gepa_utils.py">how a version is picked</a>, <a href="{{ src }}src/gepa/strategies/candidate_selector.py">the best-average option</a> and <a href="https://arxiv.org/abs/2507.19457v2">the paper</a> (section 3.1 and algorithm 2).</p>
+</div>
+
+<div class="tab-panel" id="panel-climbing" role="tabpanel" aria-labelledby="tab-climbing">
+<h2>What is it climbing?</h2>
+<p>The score on a set of tasks. That can be a benchmark, or any tasks you can mark. You split them into three:</p>
+<ul>
+  <li><b>Practice.</b> The rewriting model reads what went wrong on these.</li>
+  <li><b>Validation.</b> These score each version and decide which ones to build on.</li>
+  <li><b>Test.</b> You leave these alone until the end, to check that the gain is real.</li>
+</ul>
+<p>The last group matters because GEPA is climbing the score, which isn't quite the same as being good at the job. The winner was picked for its validation score, so that number will look a bit better than it should.</p>
+
+<h2>When does it take a step?</h2>
+<p>A rewrite runs on the same few practice tasks as the version it came from, 3 by default. It has to score higher in total to be kept. A tie is thrown away.</p>
+<p>It only has to beat its own parent, not the best version so far. That's how version 2 got into the pool in the demo, with the same two passes as version 1.</p>
+
+<h2>Two hills</h2>
+<p>Think of every possible skill as a spot on this line, with its average score as the height. The left hill is a skill that's good at one kind of case. The right hill is good at both. The climb starts in between, where the nearest way up is left.</p>
+
+<div class="climb" id="climb">
+  <div class="climb-controls" hidden>
+    <div class="climb-choice" role="group" aria-label="How the next version is picked">
+      {% for s in site.data.gepa_climb.strategies %}<button type="button" data-strategy="{{ s.key }}" aria-pressed="false">{{ s.name }}</button>{% endfor %}
+    </div>
+    <label>Rewrites tried: <output>{{ site.data.gepa_climb.rewrites }}</output>
+      <input type="range" min="0" max="{{ site.data.gepa_climb.rewrites }}" value="{{ site.data.gepa_climb.rewrites }}"></label>
+  </div>
+  {% for s in site.data.gepa_climb.strategies %}
+  <figure data-strategy="{{ s.key }}">
+    <svg viewBox="0 0 480 246" role="img" aria-label="{{ s.name }}: after {{ site.data.gepa_climb.rewrites }} rewrites the best version scores {{ s.score }} out of 100." font-family="IBM Plex Sans, sans-serif" font-size="14">
+      <path d="{{ site.data.gepa_climb.line }}" fill="none" stroke="#9aa2af" stroke-width="2"/>
+      <g text-anchor="middle" fill="#636b78"><text x="125" y="238">good at one kind</text><text x="369" y="238">good at both</text></g>
+      {% for d in s.dots %}<circle class="{% if d.n == 0 %}is-start{% endif %}" data-n="{{ d.n }}" data-score="{{ d.score }}" cx="{{ d.x }}" cy="{{ d.y }}" r="6"/>{% endfor %}
+      {% assign start = s.dots | first %}<text x="{{ start.x }}" y="{{ start.y | plus: 22 }}" text-anchor="middle" fill="#16181d">start</text>
+    </svg>
+    <figcaption><b>{{ s.name }}.</b> <span>After {{ site.data.gepa_climb.rewrites }} rewrites it has kept {{ s.kept }} of them. The best scores {{ s.score }} out of 100.</span></figcaption>
+  </figure>
+  {% endfor %}
+</div>
+<p>In this run, always building on the best version climbs the left hill and gets stuck, because every small change from the top is a step down. GEPA climbs the left hill too. But the starting version is still the best one it has on the second kind of case, so it keeps going back to it, and one of those tries lands on the right hill.</p>
+{% assign best = site.data.gepa_climb.strategies[0] %}{% assign gepa = site.data.gepa_climb.strategies[1] %}
+<p>Each one was run 1,000 times. GEPA's way reached the higher hill in {{ gepa.reached }} runs, and always picking the best reached it in {{ best.reached }}.</p>
+<p class="gepa-small">The hills are made up and shaped to show this problem, so the counts say nothing about real tasks. GEPA's own code picks the next version. The rewrites here are random small steps, scored exactly. In real use a model writes them, so they can be bigger and better aimed.</p>
+
+<h2>Where it can slip</h2>
+<p>Three tasks is a small test. If the agent does something different each time, a worse rewrite can get through by luck. The validation score should catch many of those. But a good rewrite that has a bad run is thrown away, and nothing checks it again.</p>
+<p>At the end you get one skill: the version with the best validation average. Keeping several winners is only for the search.</p>
+<p class="tab-next" hidden><button type="button" data-tab="results">Next: Results</button></p>
+<p class="gepa-small gepa-sources">Sources: <a href="https://arxiv.org/abs/2507.19457v2">the paper</a> (algorithms 1 and 2, section 4), <a href="{{ src }}src/gepa/strategies/acceptance.py">the rule for keeping a version</a> and <a href="{{ src }}src/gepa/gepa_utils.py">how a version is picked</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results">
+<h2>Does keeping several winners help?</h2>
+<p>The paper tested this by changing only how the next version is picked. These are average scores over four benchmarks, using a small model, Qwen3 8B:</p>
+<table class="gepa-table">
+  <thead><tr><th scope="col">How the next version is picked</th><th scope="col">Score</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">No optimization</th><td>48.84</td></tr>
+    <tr><th scope="row">Always the best average</th><td>54.89</td></tr>
+    <tr><th scope="row">GEPA's way</th><td>61.28</td></tr>
+  </tbody>
+</table>
+
+<h2>Is it better than training the model?</h2>
+<p>The paper also compares GEPA with GRPO, a kind of reinforcement learning that changes the model itself. GEPA scored higher on five of six benchmarks. It used about 3,900 runs on average, against 24,000 for GRPO. GRPO won on AIME, a set of maths problems, by 38 to 32.</p>
+
+<h2>Does it work for skills?</h2>
+<p>GEPA's authors built <a href="{{ src }}src/gepa/gskill/README.md">gskill</a>, which uses GEPA to write a skill for one code repository. It learned from bug-fixing tasks done by a simple agent with a small model, gpt-5-mini. Then they gave the finished skills to Claude Code, a different agent with different models.</p>
+<table class="gepa-table">
+  <thead><tr><th scope="col">Claude Code on</th><th scope="col">Tasks passed</th><th scope="col">Average time</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Bleve, Haiku 4.5</th><td>79.3% → 98.3%</td><td>173s → 142s</td></tr>
+    <tr><th scope="row">Bleve, Sonnet 4.5</th><td>94.8% → 100%</td><td>285s → 169s</td></tr>
+    <tr><th scope="row">Jinja, Haiku 4.5</th><td>93.9% → 100%</td><td>177s → 148s</td></tr>
+    <tr><th scope="row">Jinja, Sonnet 4.5</th><td>100% → 98.5%</td><td>254s → 225s</td></tr>
+  </tbody>
+</table>
+<p class="gepa-small">Without the skill → with it. Bleve and Jinja are the two repositories tested. The numbers are from the charts in the authors' post. Its introduction gives slightly different ones for Haiku.</p>
+<p>So a skill learned with a cheap model can help a stronger one. Where the stronger model was already passing nearly everything, the main gain was time.</p>
+<p class="tab-next" hidden><button type="button" data-tab="limits">Next: Limits</button></p>
+<p class="gepa-small gepa-sources">Sources: <a href="https://arxiv.org/abs/2507.19457v2">the paper</a> (tables 1 and 3) and <a href="{{ blog }}">the authors' post about gskill</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-limits" role="tabpanel" aria-labelledby="tab-limits">
+<h2>It learns whatever you score</h2>
+<p>Go back to the shop, and suppose the only cases were people asking for refunds they shouldn't get. “Refuse every refund” would get full marks. GEPA would have no reason to look further.</p>
+<p>The cases have to pull in both directions. A and C are there to catch a skill that says no too often, and B is there to catch one that says yes too often. Writing good cases and useful feedback looks like the hard part to me.</p>
+
+<h2>What the skill results don't show</h2>
+<ul>
+  <li><b>Small tests.</b> Each repository had about 60 test tasks, so Jinja's drop from 100% to 98.5% is about one task. The post doesn't say how many times each test was repeated.</li>
+  <li><b>Same repository.</b> The skills moved to new tasks, models and agents. They weren't tried on a different repository.</li>
+  <li><b>Simpler tasks.</b> The bugs were generated by a tool. The authors say the tasks are “on the simpler side”, and that some of the advice suits this kind of bug-fixing more than coding in general.</li>
+</ul>
+
+<h2>Still open</h2>
+<p>If a new rule fixes three failures you already knew about, which unseen task would show that it's good advice and not just a patch for those three?</p>
+<p class="tab-next" hidden><button type="button" data-tab="thoughts">Next: Thoughts</button></p>
+<p class="gepa-small gepa-sources">Source: <a href="{{ blog }}">the authors' post about gskill</a>. The refund example is mine.</p>
+</div>
+
+<div class="tab-panel" id="panel-thoughts" role="tabpanel" aria-labelledby="tab-thoughts">
+<p>Some loosely held thoughts from reading about this. They're more about benchmarks in general than GEPA, and I could easily change my mind.</p>
+
+<h2>Isn't this just training AUC?</h2>
+<p>I keep coming back to this one. If you improve a skill against a benchmark, the benchmark starts to look like training data. Quoting its score afterwards feels a lot like quoting the AUC on the data you trained on. Roughly, the pieces line up like this:</p>
+<table class="gepa-table">
+  <thead><tr><th scope="col">Training a model</th><th scope="col">GEPA</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Training set</th><td>Practice tasks</td></tr>
+    <tr><th scope="row">Validation set</th><td>The tasks that pick the winner</td></tr>
+    <tr><th scope="row">Test set</th><td>Tasks it never touches</td></tr>
+    <tr><th scope="row">Weights</th><td>The text of the skill</td></tr>
+  </tbody>
+</table>
+
+<h2>Does holding some back fix it?</h2>
+<p>Partly, I think. But I'd still be a bit dubious if the held-out set is more of the same synthetic tasks. It shows the skill works on new tasks from the same recipe. It doesn't show that the recipe looks anything like real use.</p>
+
+<h2>Maybe the data matters more than the optimizer</h2>
+<p>The gap that seems huge to me is between how benchmark data gets made and what turns up in real use. Real inputs are messier, the mix of easy and hard cases is different, and both keep changing. I don't see how a better optimizer closes that gap. It might just get you up the wrong hill faster.</p>
+
+<h2>Where I run into this</h2>
+<p>At PostHog I work on <a href="https://posthog.com/blog/what-is-a-scout">scouts</a>. They're agents that look through a project's data on a schedule and <a href="https://posthog.com/docs/self-driving/scouts">write a report</a> when they find something worth telling you.</p>
+<p>We test them offline on made-up projects. Some have a problem to find. In others the right answer is to stay quiet, which is the refund lesson from the Limits tab again: without those, a scout that always files a report would look great.</p>
+<p>I'd like to try GEPA on the instructions for our general scout. But a made-up project tends to be tidy, with a problem somebody planted. A real one has half-broken tracking, odd event names and several things going on at once. And the offline score asks whether the scout found the planted problem, when what I care about is whether anyone did something with the report.</p>
+
+<h2>Where I lean for now</h2>
+<p>I still lean towards online A/B/C tests as the gold standard, judged on real outcomes. Did the thing the agent did turn out to be useful to someone?</p>
+<p>Benchmarks still seem useful to me. Online tests are slow and need a lot of traffic, so a benchmark could weed out the bad versions first. So I'd probably let GEPA suggest a version to test, and leave picking the winner to the online test.</p>
+</div>
+</div>

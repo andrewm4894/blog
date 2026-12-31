@@ -1,0 +1,48 @@
+# Which cases pass is made up. "gepa" and "best" were computed with GEPA's own selection code
+# (gepa_utils.py and candidate_selector.py at commit 787d1519).
+- title: "Start with a vague skill"
+  text: "Version 1 says yes to everyone. That's right for A and C, and wrong for B and D."
+  skill:
+    - { text: "Help the customer with their refund request." }
+  rows:
+    - { name: 1, a: true, b: false, c: true, d: false, gepa: "100%", best: "100%", fresh: true }
+- title: "Add a time limit"
+  text: "Feedback from a practice run: “This customer had changed their mind after two months. The limit is 30 days.” The new rule fixes B, but it breaks C."
+  skill:
+    - { text: "Help the customer with their refund request." }
+    - { text: "Only refund within 30 days.", fresh: true }
+  rows:
+    - { name: 1, a: true, b: false, c: true, d: false, gepa: "50%", best: "100%" }
+    - { name: 2, a: true, b: true, c: false, d: false, gepa: "50%", best: "0%", fresh: true }
+- title: "Build on version 2"
+  text: "Version 3 also asks for a missing order number. It has the best total, but only version 1 passes C. So GEPA drops version 2 and keeps version 1 in play."
+  skill:
+    - { text: "Help the customer with their refund request." }
+    - { text: "Only refund within 30 days." }
+    - { text: "If there's no order number, ask for it first.", fresh: true }
+  rows:
+    - { name: 1, a: true, b: false, c: true, d: false, gepa: "40%", best: "0%" }
+    - { name: 2, a: true, b: true, c: false, d: false, gepa: "0%", best: "0%" }
+    - { name: 3, a: true, b: true, c: false, d: true, gepa: "60%", best: "100%", fresh: true }
+- title: "Go back to version 1"
+  text: "Say version 1 gets picked this time. Starting from there, the model writes a rule that treats faults and changed minds differently. Now versions 3 and 4 each win a case the other loses."
+  skill:
+    - { text: "Help the customer with their refund request." }
+    - { text: "If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days.", fresh: true }
+  rows:
+    - { name: 1, a: true, b: false, c: true, d: false, gepa: "0%", best: "0%" }
+    - { name: 2, a: true, b: true, c: false, d: false, gepa: "0%", best: "0%" }
+    - { name: 3, a: true, b: true, c: false, d: true, gepa: "50%", best: "100%" }
+    - { name: 4, a: true, b: true, c: true, d: false, gepa: "50%", best: "0%", fresh: true }
+- title: "Build on version 4"
+  text: "Version 4 gets picked, and feedback about a missing order number adds the last rule. Version 5 passes all four."
+  skill:
+    - { text: "Help the customer with their refund request." }
+    - { text: "If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days." }
+    - { text: "If there's no order number, ask for it first.", fresh: true }
+  rows:
+    - { name: 1, a: true, b: false, c: true, d: false, gepa: "0%", best: "0%" }
+    - { name: 2, a: true, b: true, c: false, d: false, gepa: "0%", best: "0%" }
+    - { name: 3, a: true, b: true, c: false, d: true, gepa: "0%", best: "0%" }
+    - { name: 4, a: true, b: true, c: true, d: false, gepa: "0%", best: "0%" }
+    - { name: 5, a: true, b: true, c: true, d: true, gepa: "100%", best: "100%", fresh: true }
