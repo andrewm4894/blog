@@ -147,7 +147,7 @@ script: /assets/js/turn.js
     </details>
     <details>
       <summary>The model keeps making the same tool call. How could a plugin nudge it without changing the loop?</summary>
-      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="{{ src }}packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this at 3, 5 and 8 repeats.</p>
+      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="{{ src }}packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this, and I look at it in <a href="{{ '/2026/12/31/nudging-an-agent-out-of-a-loop/' | relative_url }}">Nudging an agent out of a loop</a>.</p>
     </details>
 
     <h2>Sources</h2>
