@@ -1,0 +1,20 @@
+---
+layout: default
+title: Learning
+description: Small explainers I make for myself while I'm learning something.
+---
+
+<h1>Learning</h1>
+<p class="intro-copy">Small explainers I make for myself while I'm learning something.</p>
+
+<div class="post-list">
+  {% for post in site.categories.learning %}
+    <article class="post-list-item">
+      <time class="post-list-date" datetime="{{ post.date | date: '%Y-%m-%d' }}">{{ post.date | date: "%Y-%m-%d" }}</time>
+      <div class="post-list-body">
+        <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+        <p class="post-list-summary">{{ post.description }}</p>
+      </div>
+    </article>
+  {% endfor %}
+</div>

@@ -54,6 +54,8 @@
 
     <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">
 
+    {% if page.stylesheet %}<link rel="stylesheet" href="{{ page.stylesheet | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">{% endif %}
+
     {% include posthog.html %}
     {% include statsig.html %}
   </head>
@@ -64,6 +66,7 @@
           <a class="site-title" href="{{ '/' | relative_url }}">{{ site.author.name }}</a>
           <nav class="site-nav" aria-label="Primary">
             <a href="{{ '/' | relative_url }}">Posts</a>
+            <a href="{{ '/learning/' | relative_url }}">Learning</a>
             <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
             <a href="{{ site.social.github }}">GitHub</a>
             <a href="{{ site.social.twitter }}">X</a>
@@ -86,5 +89,6 @@
         </div>
       </footer>
     </div>
+    {% if page.script %}<script src="{{ page.script | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}"></script>{% endif %}
   </body>
 </html>

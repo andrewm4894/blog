@@ -58,7 +58,11 @@ Use the included script to test your changes locally before pushing:
 
 ## Development
 
-### Prerequisites
+### Quick start with Docker
+
+`make dev` serves the site at http://localhost:4000 and reloads the page when you save. It needs Docker, not a local Ruby. The first run installs the gems and takes a few minutes.
+
+### Prerequisites (without Docker)
 
 - Ruby
 - Bundler

@@ -1,0 +1,138 @@
+---
+title: "One turn through DeepSeek Harness"
+date: 2026-12-31
+description: "Step through a single agent turn, from your message to the model, the tools and the log."
+categories:
+  - "learning"
+  - "llm"
+tags:
+  - "llm"
+  - "agents"
+layout: post
+stylesheet: /assets/css/turn.css
+script: /assets/js/turn.js
+---
+
+<p>You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</p>
+
+<p>A <strong>step</strong> is one model request plus the tools it calls. A <strong>turn</strong> is all the steps needed to deal with your message. This one takes two.</p>
+
+{% assign src = "https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/" %}
+<div class="turn">
+  <div class="turn-body" id="turn">
+    <div class="turn-main">
+      <div class="turn-controls" hidden>
+        <button type="button" data-go="-1">Back</button>
+        <button type="button" data-go="1">Next</button>
+        <span class="turn-count" aria-live="polite"></span>
+      </div>
+
+      <section class="stop" data-from="0" data-to="0">
+        <h2>Your message goes in the inbox</h2>
+        <p>Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.</p>
+        <p>Queued work wakes the driver, the code that runs the loop.</p>
+      </section>
+
+      <section class="stop" data-from="1" data-to="2">
+        <h2>A turn opens and claims it</h2>
+        <p>The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.</p>
+        <p>The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.</p>
+      </section>
+
+      <section class="stop" data-from="3" data-to="3">
+        <h2>Plugins get a say before the step starts</h2>
+        <p>The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it's accepted, so step 1 starts.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/pre-step</code>. Context compaction uses this to shrink a long history before the model sees it.</p>
+      </section>
+
+      <section class="stop" data-from="4" data-to="9">
+        <h2>Everything the model will see is logged</h2>
+        <p>The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model's view.</p>
+        <p>The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.</p>
+        <p>The session title comes from a separate plugin. It shares the log, but the model never sees it.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request</code>, to adjust request settings such as the output limit.</p>
+      </section>
+
+      <section class="stop" data-from="10" data-to="10">
+        <h2>The model asks for a tool</h2>
+        <p>The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.</p>
+        <p>The reply streams to the UI live, but those live updates aren't logged one by one. Once the reply settles, it's logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run <code>cat note.txt</code>.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request-finish</code>, to keep the reply or retry the request within the same step.</p>
+      </section>
+
+      <section class="stop" data-from="11" data-to="12">
+        <h2>The tool runs</h2>
+        <p>The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn't left with a question and no answer.</p>
+        <p>Only the result joins the model's view. The call is already there, inside the model's reply.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>tools/pre-execute</code> to allow, deny or ask you, <code>tools/execute</code> to wrap the call with something like a timeout, and <code>tools/post-execute</code> to change the result or add a message after it.</p>
+      </section>
+
+      <section class="stop" data-from="13" data-to="14">
+        <h2>The loop goes round again</h2>
+        <p>Step 1 ends. The model hasn't seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.</p>
+        <p>There's no new message from you this time. The prompt, model and tools haven't changed, so they aren't logged again either.</p>
+        <p>This is also where a message you sent mid-turn could join, if you sent it to steer the current work.</p>
+      </section>
+
+      <section class="stop" data-from="15" data-to="16">
+        <h2>The model answers</h2>
+        <p>The driver derives the messages from the log again. Now five go in: the original three, the model's own tool request, and the result.</p>
+        <p>This reply asks for no tools, so nothing more is owed.</p>
+      </section>
+
+      <section class="stop" data-from="17" data-to="17">
+        <h2>The turn closes</h2>
+        <p>Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason <code>completed</code>. The agent goes idle and checks its inbox.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/turn-stopping</code>.</p>
+      </section>
+    </div>
+
+    <aside class="turn-log" aria-label="Session log">
+      <div class="turn-log-head">
+        <h2>Session log</h2>
+        <label hidden><input type="checkbox" id="model-view"> Only what the model sees</label>
+      </div>
+      <ol start="0">
+        <li><code>agent/inbox/spliced</code> <span>+ “Use the shell to read the note.”</span></li>
+        <li><code>turn/start</code> <span>turn 1</span></li>
+        <li><code>agent/inbox/spliced</code> <span>− 1 message</span></li>
+        <li><code>step/start</code> <span>step 1</span></li>
+        <li data-model><code>system/message</code> <span>“You are a helpful software engineer…”</span></li>
+        <li data-model><code>user/message</code> <span>“Use the shell to read the note.”</span></li>
+        <li data-model><code>user/message</code> <span>Working directory, from the harness</span></li>
+        <li><code>request/header</code> <span>model, settings, two tools</span></li>
+        <li><code>request/context</code> <span>1,000,000-token window</span></li>
+        <li><code>session/title</code> <span>from a title plugin</span></li>
+        <li data-model><code>assistant/message</code> <span>tool call: bash, cat note.txt</span></li>
+        <li><code>tool/call</code> <span>bash, cat note.txt</span></li>
+        <li data-model><code>tool/result</code> <span>“Reef survey / Area: south”</span></li>
+        <li><code>step/end</code> <span>step 1</span></li>
+        <li><code>step/start</code> <span>step 2</span></li>
+        <li data-model><code>assistant/message</code> <span>“The survey notes are ready.”</span></li>
+        <li><code>step/end</code> <span>step 2</span></li>
+        <li><code>turn/end</code> <span>completed</span></li>
+      </ol>
+      <p class="turn-key">Blue events are in the model's view.</p>
+    </aside>
+  </div>
+
+  <section class="turn-after">
+    <h2>Check yourself</h2>
+    <details>
+      <summary>A plugin rejects your message at <code>agent/pre-step</code>. What's in the log?</summary>
+      <p>The turn starts and ends with the reason <code>blocked</code>. There is no step, and your message never becomes a <code>user/message</code>, so the model won't see it later.</p>
+    </details>
+    <details>
+      <summary>The process is killed while the model is still streaming. What survives?</summary>
+      <p>Everything already saved to the log, but none of the partial reply. It's only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.</p>
+    </details>
+    <details>
+      <summary>The model keeps making the same tool call. How could a plugin nudge it without changing the loop?</summary>
+      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="{{ src }}packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this at 3, 5 and 8 repeats.</p>
+    </details>
+
+    <h2>Sources</h2>
+    <p>The events come from <a href="{{ src }}apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl">a session log</a> in the project's test fixtures. The harness is real, but the model's replies are scripted for the test. I've shortened the contents, including the user message. The order and event names are unchanged.</p>
+    <p>The explanation follows <a href="{{ src }}packages/core/agent-loop/src/agent.ts">the loop's source</a>, the <a href="{{ src }}docs/architecture.md#turn-flow">architecture guide</a> and the <a href="{{ src }}docs/agent-lifecycle.md">lifecycle diagram</a>, all as of 29 December 2026. The project is in developer preview, so details will change.</p>
+  </section>
+</div>
