@@ -16,6 +16,6 @@ No command line messing around - just pop into a colab!
 
 {% include gist.html user="andrewm4894" id="cf28b69850200bdfceaf32185340ee59" %}
 
-https://colab.research.google.com/drive/1Lsi6rdsYDd-c3rlhflIleiWCadh1cPod?usp=sharing
+<https://colab.research.google.com/drive/1Lsi6rdsYDd-c3rlhflIleiWCadh1cPod?usp=sharing>
 
-https://github.com/andrewm4894/colabs/blob/master/just\_run\_some\_curl.ipynb
+<https://github.com/andrewm4894/colabs/blob/master/just_run_some_curl.ipynb>

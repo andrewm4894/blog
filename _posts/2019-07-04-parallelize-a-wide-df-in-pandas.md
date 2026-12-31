@@ -49,7 +49,7 @@ For this example i'm afraid i'm going to use the Iris dataset :0 . This example 
 
 There are two main functions of interest here **parallelize\_dataframe()** and **do\_work()** both of which live in their own file called [my\_functions.py](https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions.py) which can be imported into your jupyter notebook.
 
-https://gist.github.com/andrewm4894/932304809840d6cef7ed5c7fc21b72cb
+{% include gist.html user="andrewm4894" id="932304809840d6cef7ed5c7fc21b72cb" %}
 
 **parallelize\_dataframe()** does the below things:
 

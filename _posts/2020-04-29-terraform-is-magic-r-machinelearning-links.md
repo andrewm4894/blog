@@ -56,7 +56,7 @@ Here is a list of the .tf files i'm using and what they all do. There are of cou
 
 The function used to pull from reddit is below. It might be a little verbose and could probably be refactored a little but hey - it works. Mainly using the [PRAW](https://praw.readthedocs.io/en/latest/) library to pull from reddit, some usual data wrangling libraries, and then the [airtable-python-wrapper](https://github.com/gtalarico/airtable-python-wrapper) library to insert/update records in Airtable.
 
-https://gist.github.com/andrewm4894/dbea54c122d8f3dd4e2695887e337567
+{% include gist.html user="andrewm4894" id="dbea54c122d8f3dd4e2695887e337567" %}
 
 ## End Results - Airtable
 

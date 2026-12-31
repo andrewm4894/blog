@@ -15,7 +15,7 @@ Lets suppose you have a weka instances object and a new list of values you want 
 
 Below gist shows a small reproducible example of this.
 
-https://gist.github.com/andrewm4894/9e78efeb96921e5272ae2d1d2d603fef
+{% include gist.html user="andrewm4894" id="9e78efeb96921e5272ae2d1d2d603fef" %}
 
 And you should see some output like this:
 

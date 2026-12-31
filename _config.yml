@@ -22,6 +22,7 @@ plugins:
   - jekyll-feed
   - jekyll-seo-tag
   - jekyll-remote-theme
+  - jekyll-sitemap
 
 # Build settings
 markdown: kramdown
@@ -54,4 +55,7 @@ exclude:
   - Gemfile.lock
   - node_modules
   - vendor
-  - _posts_backup
+  - Makefile
+  - README.md
+  - output
+  - scripts

@@ -1,4 +1,4 @@
-.PHONY: install setup serve build clean preview preview-branch check-images check-images-report check-images-fix fix-image-links fix-image-links-apply doctor test
+.PHONY: install setup dev serve build clean preview preview-branch check-images check-images-report check-images-fix fix-image-links fix-image-links-apply doctor test
 
 # Install dependencies
 install:
@@ -16,6 +16,10 @@ install:
 # Install Ruby gems using existing environment
 setup:
 	bundle install
+
+# Serve the site locally in Docker with live reload (no local Ruby needed)
+dev:
+	./scripts/dev.sh
 
 # Serve the site locally
 serve:

@@ -22,7 +22,7 @@ Two main example use cases you'd want to do this are for ensuring some custom py
 
 To that end, [here](https://github.com/andrewm4894/my-kf-jupyter/blob/master/Dockerfile) is a Dockerfile that illustrates this (and [here](https://cloud.docker.com/repository/docker/andrewm4894/my-kf-jupyter) is corresponding image on docker hub).
 
-https://gist.github.com/andrewm4894/ff38b48382d4f4a70734ef47ad974015
+{% include gist.html user="andrewm4894" id="ff38b48382d4f4a70734ef47ad974015" %}
 
 Once you have such a custom image building fine it's pretty easy to just point KubeFlow at it when creating a Jupyter notebook server.
 

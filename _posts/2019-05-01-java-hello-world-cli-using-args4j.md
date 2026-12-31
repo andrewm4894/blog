@@ -14,4 +14,4 @@ For example below command line execution would print "Hello arg4j!" instead of t
 $ java -jar helloWorldParamaterized --msg='Hello arg4j!' 
 ```
 
-https://gist.github.com/andrewm4894/0e9d741126d7c8add261724868d4a844
+{% include gist.html user="andrewm4894" id="0e9d741126d7c8add261724868d4a844" %}
