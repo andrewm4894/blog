@@ -38,7 +38,7 @@ After doing some crazy loops in python for a while I decided to go back to basic
 
 And here is my Python solution:
 
-https://gist.github.com/andrewm4894/0a1210c4efee5d7e3b4a80607b2de8c2
+{% include gist.html user="andrewm4894" id="0a1210c4efee5d7e3b4a80607b2de8c2" %}
 
 ...I'm pretty sure someone will come along with a super pythonic one liner that shows maybe i am an idiot after all.
 
@@ -46,4 +46,4 @@ Ok now back to work.
 
 **Update**: Actually i think what i want is more something like the below where you can define a minimum and maximum size of your training data and then roll that over your data.
 
-https://gist.github.com/andrewm4894/a184ff6768ba85fd14a1286e5094c665
+{% include gist.html user="andrewm4894" id="a184ff6768ba85fd14a1286e5094c665" %}
