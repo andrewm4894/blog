@@ -36,9 +36,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/preview/pr-18/assets/css/site.css?v=20261231214304">
+    <link rel="stylesheet" href="/preview/pr-18/assets/css/site.css?v=20261231214507">
 
-    <link rel="stylesheet" href="/preview/pr-18/assets/css/prime.css?v=20261231214304">
+    <link rel="stylesheet" href="/preview/pr-18/assets/css/prime.css?v=20261231214507">
 
     
       <meta name="robots" content="noindex">
@@ -72,7 +72,7 @@
     <h1>Prime Agent</h1>
     <div class="post-meta">
       <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
-      <span>10 min read</span>
+      <span>11 min read</span>
       
         <span>
           
@@ -352,9 +352,22 @@ sorted(by_hour.items())</code></pre>
 <div class="tab-panel" id="panel-training" role="tabpanel" aria-labelledby="tab-training">
 <h2>Was the model trained for this?</h2>
 <p>Models have seen a lot of Python, so writing it isn't new to them. What's less familiar is the judgement around it: keeping data in a variable instead of printing it, remembering what's already there, and deciding when to start another agent.</p>
-<p>The authors say many of Prime Agent's features “<a href="https://arxiv.org/html/2608.23552">remain underused because current models were not trained to operate them</a>”. They expect training models and harnesses together to be the main way forward. A harness is the code around a model that makes it an agent. I didn't find a result in the paper for a model trained on Prime Agent, so this is still a prediction.</p>
+<p>The <a href="https://arxiv.org/html/2608.23552">Prime Agent paper</a>, from August 2026, says many of its features “remain underused because current models were not trained to operate them”. In December the same company released a model that was.</p>
 
-<h3>Two hints that it matters</h3>
+<h3>INTELLECT-4, a model trained for it</h3>
+<p><a href="https://huggingface.co/PrimeIntellect/INTELLECT-4">INTELLECT-4</a> isn't built from scratch. Prime Intellect started from DeepSeek-V4-Flash-Base and trained it further, first on examples of agents at work and then with reinforcement learning, where it practises tasks and is scored on the results. Most of that practice used a cut-down version of Prime Agent with the same Python session. Other harnesses were mixed in so it wouldn't only work in one. A harness is the code around a model that makes it an agent.</p>
+<p>The authors then ran the same model in three harnesses, on part of a test called Terminal-Bench:</p>
+<div class="prime-table"><table>
+  <thead><tr><th>Harness</th><th>Tasks passed</th><th>Cost per task</th></tr></thead>
+  <tbody>
+    <tr><td>Prime Agent</td><td>71.6%</td><td>$0.067</td></tr>
+    <tr><td>Claude Code</td><td>66.7%</td><td>$0.192</td></tr>
+    <tr><td>Pi</td><td>63.0%</td><td>$0.054</td></tr>
+  </tbody>
+</table></div>
+<p>So it does best in the harness it was trained for. That doesn't prove the training is the reason, because Prime Agent might simply suit this test better. To tell, you'd want the same comparison with a model that wasn't trained for it. These are also the company's own numbers.</p>
+
+<h3>Hints from other models</h3>
 <ul>
   <li><b>A habit that helps.</b> In a test of multi-day research, DeepSeek V4 Pro ran about six times more side experiments per training run in Prime Agent than in Claude Code. DeepSeek's own harness has a similar way of running code, so the authors think the model was probably trained on it. The choice of harness made little difference to the final results, though.</li>
   <li><b>A habit that gets in the way.</b> GLM-5.3 gets <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/model_prompts.toml">extra instructions</a> to run commands with <code>bash()</code> and never with <code>subprocess</code>, the usual way to do it in Python:</li>
@@ -370,7 +383,7 @@ sorted(by_hour.items())</code></pre>
   <li><b>Other agents as function calls.</b> <code>rlm.spawn()</code> starts another agent and returns straight away. The answer comes later as a message. How does the first agent keep track?</li>
   <li><b><code>/refine</code>.</b> Prime Agent can review its own work and save lessons for later. What stops it from saving a bad one?</li>
 </ul>
-<p class="prime-small prime-sources">Sources: <a href="https://arxiv.org/html/2608.23552">the paper</a> (section 3.3 and the conclusion) and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/bash-over-subprocess.md">the GLM-5.3 instructions</a>.</p>
+<p class="prime-small prime-sources">Sources: <a href="https://arxiv.org/html/2608.23552">the paper</a> (section 3.3 and the conclusion), <a href="https://www.primeintellect.ai/papers/intellect-4.pdf">the INTELLECT-4 report</a> (sections 3.1.3 and 4.5) and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/bash-over-subprocess.md">the GLM-5.3 instructions</a>.</p>
 </div>
 </div>
 
@@ -401,6 +414,6 @@ sorted(by_hour.items())</code></pre>
         </div>
       </footer>
     </div>
-    <script src="/preview/pr-18/assets/js/prime.js?v=20261231214304"></script>
+    <script src="/preview/pr-18/assets/js/prime.js?v=20261231214507"></script>
   </body>
 </html>
