@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>Malloy seems petty cool... | Andrew Maguire</title>
+    <meta name="description" content="I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great pe...">
+    <link rel="canonical" href="https://andrewm4894.com/preview/learning-one-post/2023/07/01/malloy-seems-petty-cool/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/learning-one-post/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="Malloy seems petty cool...">
+    <meta property="og:description" content="I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great pe...">
+    <meta property="og:url" content="https://andrewm4894.com/preview/learning-one-post/2023/07/01/malloy-seems-petty-cool/">
+    <meta property="og:type" content="article">
+    
+      
+        <meta property="og:image" content="https://andrewm4894.com/preview/learning-one-post/preview/learning-one-post/assets/images/2023-07-01-malloy-seems-petty-cool/malloy.png">
+        <meta name="twitter:image" content="https://andrewm4894.com/preview/learning-one-post/preview/learning-one-post/assets/images/2023-07-01-malloy-seems-petty-cool/malloy.png">
+      
+    
+    
+      <meta property="article:published_time" content="2023-07-01T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/learning-one-post/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/learning-one-post/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/learning-one-post/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/learning-one-post/assets/css/site.css?v=20261231190627">
+
+    
+
+    
+      <meta name="robots" content="noindex">
+    
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/learning-one-post/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/learning-one-post/">Posts</a>
+            <a href="/preview/learning-one-post/learning/">Learning</a>
+            <a href="/preview/learning-one-post/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/learning-one-post/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>Malloy seems petty cool...</h1>
+    <div class="post-meta">
+      <time datetime="2023-07-01T00:00:00+00:00">2023-07-01</time>
+      <span>3 min read</span>
+      
+        <span>
+          
+            data eng
+          
+        </span>
+      
+    </div>
+  </header>
+
+  
+    <figure class="post-cover">
+      <img src="
+
+  
+    
+    /preview/learning-one-post/assets/images/2023-07-01-malloy-seems-petty-cool/malloy.png
+  
+
+" alt="Malloy seems petty cool... cover image">
+    </figure>
+  
+
+  <div class="post-content">
+    <p>I discovered <a href="https://github.com/malloydata/malloy">Malloy</a> recently in <a href="https://youtu.be/zmmJgwc3oPI">this great talk</a>, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (<a href="https://www.linkedin.com/in/lloydtabb/">looker founder</a> who seems to really know his stuff).</p>
+
+<p>So I decided to try get going with it in as minimal a way as possible using everyone’s favourite dataset.</p>
+
+<p><a href="https://github.com/andrewm4894/learn-malloy">https://github.com/andrewm4894/learn-malloy</a></p>
+
+<p>To get going all you need to do is:</p>
+
+<ul>
+  <li>
+    <p>install <a href="https://marketplace.visualstudio.com/items?itemName=malloydata.malloy-vscode">malloy vscode extension</a></p>
+  </li>
+  <li>
+    <p>that’s pretty much it, each .malloy or .malloynb file will make it obvious how to run queries or run usual notebook style flow.</p>
+  </li>
+</ul>
+
+<h2 id="id-moving-parts">Moving parts</h2>
+
+<ul>
+  <li>
+    <p>a <a href="https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.source.malloy">source object</a> defining some sort of data connection (in this case just a local csv) and, optionally, some additional measures and dimensions.</p>
+  </li>
+  <li>
+    <p>some <a href="https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.queries.malloy">queries</a> against a source. This is where i think it essentially becomes a sort of <a href="https://en.wikipedia.org/wiki/Domain-specific_language">DSL</a> (and more) on top of SQL.</p>
+  </li>
+  <li>
+    <p>optionally some <a href="https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.styles.json">style objects</a> that can help map queries to output visualisations. This is what’s behind the magic of some of the default visualizations in the cool demos <a href="https://github.com/malloydata/try-malloy">here</a>.</p>
+  </li>
+  <li>
+    <p>even the ability to bring it all together into a familiar <a href="https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.notebook.malloynb">notebook</a> experience.</p>
+  </li>
+</ul>
+
+<h2 id="id-initial-thoughts">Initial thoughts</h2>
+
+<ul>
+  <li>
+    <p>Seems like a really interesting project and idea (no doubt a lot has been learned from look.ml and those learnings will be baked into this project).</p>
+  </li>
+  <li>
+    <p>Seems to have a lot of the abstractions right imo - feels natural in some sense while also still quite flexible.</p>
+  </li>
+  <li>
+    <p>I was able to just guess about 70% of what I wanted or expected when writing some example queries.</p>
+  </li>
+  <li>
+    <p>Can’t wait until I can use this natively in something like BigQuery UI and easily share results of analysis with co-workers.</p>
+  </li>
+  <li>
+    <p>Seem to be a cool use case for duckdb in my csv example - need to learn more how that’s all working.</p>
+  </li>
+  <li>
+    <p>I could see this becoming a nice standard way to package up and share analysis type projects with bosses and colleagues in a way that they can easily then play with, customize and build on if they have follow on questions - so i no longer become the bottleneck - great!</p>
+  </li>
+  <li>
+    <p>Could also see this be quite a useful tool to translate and define business questions with stakeholders without having to show them any sql!</p>
+  </li>
+  <li>
+    <p>One of my hot takes over last few years was that SQL is the new excel, but maybe Malloy could also be the new excel.</p>
+  </li>
+</ul>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/learning-one-post/2023/05/18/painless-anomaly-detection-with-apache-airflow/">
+        <span>Previous</span>
+        <strong>Painless Anomaly Detection with Apache Airflow</strong>
+      </a>
+    
+    
+      <a class="pagination-link pagination-link-next" href="/preview/learning-one-post/2023/10/25/10-practical-ml-use-cases-in-observability/">
+        <span>Next</span>
+        <strong>10 Practical ML Use Cases in Observability</strong>
+      </a>
+    
+  </nav>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/learning-one-post/">Posts</a>
+          <a href="/preview/learning-one-post/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    
+  </body>
+</html>

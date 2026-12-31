@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>A little brainteaser (or i'm an idiot) | Andrew Maguire</title>
+    <meta name="description" content="">
+    <link rel="canonical" href="https://andrewm4894.com/preview/learning-one-post/2020/02/27/a-little-brainteaser-or-im-an-idiot/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/learning-one-post/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="A little brainteaser (or i&#39;m an idiot)">
+    <meta property="og:description" content="">
+    <meta property="og:url" content="https://andrewm4894.com/preview/learning-one-post/2020/02/27/a-little-brainteaser-or-im-an-idiot/">
+    <meta property="og:type" content="article">
+    
+    
+      <meta property="article:published_time" content="2020-02-27T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/learning-one-post/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/learning-one-post/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/learning-one-post/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/learning-one-post/assets/css/site.css?v=20261231190627">
+
+    
+
+    
+      <meta name="robots" content="noindex">
+    
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/learning-one-post/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/learning-one-post/">Posts</a>
+            <a href="/preview/learning-one-post/learning/">Learning</a>
+            <a href="/preview/learning-one-post/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/learning-one-post/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>A little brainteaser (or i'm an idiot)</h1>
+    <div class="post-meta">
+      <time datetime="2020-02-27T00:00:00+00:00">2020-02-27</time>
+      <span>2 min read</span>
+      
+        <span>
+          
+            machine learning
+          
+        </span>
+      
+    </div>
+  </header>
+
+  
+
+  <div class="post-content">
+    <p><img src="/assets/images/2020-02-27-a-little-brainteaser-or-im-an-idiot/ricky.gif" alt="" /></p>
+
+<p>This took me waaay too long to work out today and i was thinking it could make a nice little interview coding type question (which i’d probably fail).</p>
+
+<p>Suppose you have 10,000 rows of data and need to continually train and retrain a model training on at most 1,000 rows at a time and retraining the model every 500 rows, can you tell me how many “batches” of data this will create and the start and end index of each batch?</p>
+
+<p>So thats:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>n = 10000
+train_max = 1000
+train_every = 500
+</code></pre></div></div>
+
+<p>And we want a dictionary like this:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>{
+  1: {"start": 1, "end": 1000},
+  2: {"start": 500, "end": 1000}, 
+  ...
+  ?: {"start": ?, "end": ?},
+}
+</code></pre></div></div>
+
+<p>After doing some crazy loops in python for a while I decided to go back to basics and do it <a href="https://twitter.com/jeremyphoward/status/1129548020066820096">Jeremy Howard style</a> in excel (well gsheets - i’m not a savage) - <a href="https://docs.google.com/spreadsheets/d/1ggpRczKPmPGFiCFgnvb35CPDN21l7NuY53Blkm92Rg8/edit#gid=0">gsheet</a>.</p>
+
+<p>And here is my Python solution:</p>
+
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/0a1210c4efee5d7e3b4a80607b2de8c2.js"></script>
+
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/0a1210c4efee5d7e3b4a80607b2de8c2">View this code on GitHub</a></p>
+</div>
+
+<p>…I’m pretty sure someone will come along with a super pythonic one liner that shows maybe i am an idiot after all.</p>
+
+<p>Ok now back to work.</p>
+
+<p><strong>Update</strong>: Actually i think what i want is more something like the below where you can define a minimum and maximum size of your training data and then roll that over your data.</p>
+
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/a184ff6768ba85fd14a1286e5094c665.js"></script>
+
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/a184ff6768ba85fd14a1286e5094c665">View this code on GitHub</a></p>
+</div>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/learning-one-post/2020/02/20/papers-im-reading-2/">
+        <span>Previous</span>
+        <strong>Papers i'm reading #2</strong>
+      </a>
+    
+    
+      <a class="pagination-link pagination-link-next" href="/preview/learning-one-post/2020/03/23/ireland-covid19-data/">
+        <span>Next</span>
+        <strong>Ireland Covid19 Data</strong>
+      </a>
+    
+  </nav>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/learning-one-post/">Posts</a>
+          <a href="/preview/learning-one-post/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    
+  </body>
+</html>
