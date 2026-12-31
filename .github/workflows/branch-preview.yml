@@ -62,4 +62,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.number }}
-        run: gh pr comment "$PR" --body "Preview (updates on every push): https://andrewm4894.com/preview/pr-$PR/"
+        run: |
+          gh pr comment "$PR" --body "Preview (updates on every push): https://andrewm4894.com/preview/pr-$PR/"
