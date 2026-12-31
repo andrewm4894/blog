@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>One turn through DeepSeek Harness | Andrew Maguire</title>
+    <meta name="description" content="Step through a single agent turn, from your message to the model, the tools and the log.">
+    <link rel="canonical" href="https://andrewm4894.com/preview/learning-deepseek-harness/2026/12/31/one-turn-through-deepseek-harness/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/learning-deepseek-harness/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="One turn through DeepSeek Harness">
+    <meta property="og:description" content="Step through a single agent turn, from your message to the model, the tools and the log.">
+    <meta property="og:url" content="https://andrewm4894.com/preview/learning-deepseek-harness/2026/12/31/one-turn-through-deepseek-harness/">
+    <meta property="og:type" content="article">
+    
+    
+      <meta property="article:published_time" content="2026-12-31T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/learning-deepseek-harness/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/learning-deepseek-harness/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/learning-deepseek-harness/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/site.css?v=20261231175432">
+
+    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/turn.css?v=20261231175432">
+
+    <!-- PostHog Analytics -->
+<script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init Re Cs Fs Pe Rs Ms capture Ve calculateEventProperties Ds register register_once register_for_session unregister unregister_for_session zs getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty js As createPersonProfile Ns Is Us opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing Os debug I Ls getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('zR4pStMtxgP3wJ27vIjQJvZNXwMWqZlzP0x4dKbHOHg', {
+        api_host: 'https://us.i.posthog.com',
+        defaults: '2025-05-24',
+        person_profiles: 'identified_only',
+    })
+</script>
+
+
+    <!-- Statsig Analytics -->
+<script src="https://cdn.jsdelivr.net/npm/@statsig/js-client@3/build/statsig-js-client+session-replay+web-analytics.min.js?apikey=client-lBub6pXMzDclXiWDv0dqy8umPjlZEI4okTcJdZoBTfF">
+</script>
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/learning-deepseek-harness/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/learning-deepseek-harness/">Posts</a>
+            <a href="/preview/learning-deepseek-harness/learning/">Learning</a>
+            <a href="/preview/learning-deepseek-harness/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/learning-deepseek-harness/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>One turn through DeepSeek Harness</h1>
+    <div class="post-meta">
+      <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
+      <span>6 min read</span>
+      
+        <span>
+          
+            learning / 
+          
+            llm
+          
+        </span>
+      
+    </div>
+  </header>
+
+  
+
+  <div class="post-content">
+    <p>You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</p>
+
+<p>A <strong>step</strong> is one model request plus the tools it calls. A <strong>turn</strong> is all the steps needed to deal with your message. This one takes two.</p>
+
+
+<div class="turn">
+  <figure class="turn-map">
+    <svg viewBox="0 0 480 412" role="img" aria-labelledby="map-title map-desc" font-family="IBM Plex Sans, sans-serif" font-size="15" fill="none">
+      <title id="map-title">The parts of DeepSeek Harness a turn passes through</title>
+      <desc id="map-desc">Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model's messages from it. All five parts are plugins.</desc>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+      <rect x="1" y="62" width="478" height="349" rx="10" fill="#f3f4f6" stroke="#d8dce3"/>
+      <text x="16" y="87" fill="#636b78" font-size="14">Every box in here is a plugin</text>
+      <rect x="165" y="1" width="150" height="36" rx="18" fill="#fff" stroke="#9aa2af"/><text x="240" y="24" text-anchor="middle" font-weight="600" fill="#16181d">Your message</text>
+      <rect x="16" y="104" width="448" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="130" text-anchor="middle" font-weight="600" fill="#16181d">Agent loop</text><text x="240" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.agentLoop</text>
+      <rect x="16" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="82" y="246" text-anchor="middle" font-weight="600" fill="#16181d">System prompt</text><text x="82" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.systemPrompt</text>
+      <rect x="174" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Model</text><text x="240" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.llm</text>
+      <rect x="332" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="398" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Tools</text><text x="398" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.tools</text>
+      <rect x="16" y="336" width="448" height="60" rx="6" fill="#e8f2f6" stroke="#0f5c79"/><text x="240" y="362" text-anchor="middle" font-weight="600" fill="#0f5c79">Session log</text><text x="240" y="381" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.sessions</text>
+      <g stroke="#636b78" stroke-width="1.5"><path d="M240 37V102" marker-end="url(#map-arrow)"/><path d="M82 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M240 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M398 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M161 164V334" marker-end="url(#map-arrow)"/><path d="M319 336V166" marker-end="url(#map-arrow)"/></g>
+      <g fill="#636b78" font-size="13"><text x="90" y="197">prompt</text><text x="248" y="197">request</text><text x="406" y="197">calls</text><text x="169" y="313">appends events</text><text x="327" y="313">rebuilds messages</text></g>
+    </svg>
+    <figcaption>The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop's events without changing these boxes.</figcaption>
+  </figure>
+
+  <div class="turn-body" id="turn">
+    <div class="turn-main">
+      <div class="turn-controls" hidden>
+        <button type="button" data-go="-1">Back</button>
+        <button type="button" data-go="1">Next</button>
+        <span class="turn-count" aria-live="polite"></span>
+      </div>
+
+      <section class="stop" data-from="0" data-to="0">
+        <h2>Your message goes in the inbox</h2>
+        <p>Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.</p>
+        <p>Queued work wakes the driver, the code that runs the loop.</p>
+      </section>
+
+      <section class="stop" data-from="1" data-to="2">
+        <h2>A turn opens and claims it</h2>
+        <p>The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.</p>
+        <p>The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.</p>
+      </section>
+
+      <section class="stop" data-from="3" data-to="3">
+        <h2>Plugins get a say before the step starts</h2>
+        <p>The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it's accepted, so step 1 starts.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/pre-step</code>. Context compaction uses this to shrink a long history before the model sees it.</p>
+      </section>
+
+      <section class="stop" data-from="4" data-to="9">
+        <h2>Everything the model will see is logged</h2>
+        <p>The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model's view.</p>
+        <p>The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.</p>
+        <p>The session title comes from a separate plugin. It shares the log, but the model never sees it.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request</code>, to adjust request settings such as the output limit.</p>
+      </section>
+
+      <section class="stop" data-from="10" data-to="10">
+        <h2>The model asks for a tool</h2>
+        <p>The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.</p>
+        <p>The reply streams to the UI live, but those live updates aren't logged one by one. Once the reply settles, it's logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run <code>cat note.txt</code>.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request-finish</code>, to keep the reply or retry the request within the same step.</p>
+      </section>
+
+      <section class="stop" data-from="11" data-to="12">
+        <h2>The tool runs</h2>
+        <p>The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn't left with a question and no answer.</p>
+        <p>Only the result joins the model's view. The call is already there, inside the model's reply.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>tools/pre-execute</code> to allow, deny or ask you, <code>tools/execute</code> to wrap the call with something like a timeout, and <code>tools/post-execute</code> to change the result or add a message after it.</p>
+      </section>
+
+      <section class="stop" data-from="13" data-to="14">
+        <h2>The loop goes round again</h2>
+        <p>Step 1 ends. The model hasn't seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.</p>
+        <p>There's no new message from you this time. The prompt, model and tools haven't changed, so they aren't logged again either.</p>
+        <p>This is also where a message you sent mid-turn could join, if you sent it to steer the current work.</p>
+      </section>
+
+      <section class="stop" data-from="15" data-to="16">
+        <h2>The model answers</h2>
+        <p>The driver derives the messages from the log again. Now five go in: the original three, the model's own tool request, and the result.</p>
+        <p>This reply asks for no tools, so nothing more is owed.</p>
+      </section>
+
+      <section class="stop" data-from="17" data-to="17">
+        <h2>The turn closes</h2>
+        <p>Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason <code>completed</code>. The agent goes idle and checks its inbox.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/turn-stopping</code>.</p>
+      </section>
+    </div>
+
+    <aside class="turn-log" aria-label="Session log">
+      <div class="turn-log-head">
+        <h2>Session log</h2>
+        <label hidden><input type="checkbox" id="model-view"> Only what the model sees</label>
+      </div>
+      <ol start="0">
+        <li><code>agent/inbox/spliced</code> <span>+ “Use the shell to read the note.”</span></li>
+        <li><code>turn/start</code> <span>turn 1</span></li>
+        <li><code>agent/inbox/spliced</code> <span>− 1 message</span></li>
+        <li><code>step/start</code> <span>step 1</span></li>
+        <li data-model><code>system/message</code> <span>“You are a helpful software engineer…”</span></li>
+        <li data-model><code>user/message</code> <span>“Use the shell to read the note.”</span></li>
+        <li data-model><code>user/message</code> <span>Working directory, from the harness</span></li>
+        <li><code>request/header</code> <span>model, settings, two tools</span></li>
+        <li><code>request/context</code> <span>1,000,000-token window</span></li>
+        <li><code>session/title</code> <span>from a title plugin</span></li>
+        <li data-model><code>assistant/message</code> <span>tool call: bash, cat note.txt</span></li>
+        <li><code>tool/call</code> <span>bash, cat note.txt</span></li>
+        <li data-model><code>tool/result</code> <span>“Reef survey / Area: south”</span></li>
+        <li><code>step/end</code> <span>step 1</span></li>
+        <li><code>step/start</code> <span>step 2</span></li>
+        <li data-model><code>assistant/message</code> <span>“The survey notes are ready.”</span></li>
+        <li><code>step/end</code> <span>step 2</span></li>
+        <li><code>turn/end</code> <span>completed</span></li>
+      </ol>
+      <p class="turn-key">Blue events are in the model's view.</p>
+    </aside>
+  </div>
+
+  <section class="turn-after">
+    <h2>Check yourself</h2>
+    <details>
+      <summary>A plugin rejects your message at <code>agent/pre-step</code>. What's in the log?</summary>
+      <p>The turn starts and ends with the reason <code>blocked</code>. There is no step, and your message never becomes a <code>user/message</code>, so the model won't see it later.</p>
+    </details>
+    <details>
+      <summary>The process is killed while the model is still streaming. What survives?</summary>
+      <p>Everything already saved to the log, but none of the partial reply. It's only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.</p>
+    </details>
+    <details>
+      <summary>The model keeps making the same tool call. How could a plugin nudge it without changing the loop?</summary>
+      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this at 3, 5 and 8 repeats.</p>
+    </details>
+
+    <h2>Sources</h2>
+    <p>The events come from <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl">a session log</a> in the project's test fixtures. The harness is real, but the model's replies are scripted for the test. I've shortened the contents, including the user message. The order and event names are unchanged.</p>
+    <p>The explanation follows <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts">the loop's source</a>, the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md#turn-flow">architecture guide</a> and the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md">lifecycle diagram</a>, all as of 29 December 2026. The project is in developer preview, so details will change.</p>
+  </section>
+</div>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/learning-deepseek-harness/2025/09/04/bob-ross-word-cloud/">
+        <span>Previous</span>
+        <strong>Bob Ross word cloud</strong>
+      </a>
+    
+    
+  </nav>
+
+  <section class="comments-panel">
+    <h2>Comments</h2>
+    <div id="comments">
+      <script src="https://giscus.app/client.js"
+              data-repo="andrewm4894/blog"
+              data-repo-id=""
+              data-category="General"
+              data-category-id=""
+              data-mapping="pathname"
+              data-strict="0"
+              data-reactions-enabled="1"
+              data-emit-metadata="0"
+              data-input-position="bottom"
+              data-theme="preferred_color_scheme"
+              data-lang="en"
+              crossorigin="anonymous"
+              async>
+      </script>
+    </div>
+  </section>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/learning-deepseek-harness/">Posts</a>
+          <a href="/preview/learning-deepseek-harness/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    <script src="/preview/learning-deepseek-harness/assets/js/turn.js?v=20261231175432"></script>
+  </body>
+</html>

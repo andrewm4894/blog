@@ -1,0 +1,220 @@
+.site-frame:has(.turn) {
+  max-width: var(--wide-width);
+}
+
+.turn {
+  --model: #0f5c79;
+  --model-soft: #e8f2f6;
+}
+
+.turn [hidden] {
+  display: none;
+}
+
+.turn {
+  margin-top: 2.5rem;
+}
+
+.turn-map {
+  max-width: 600px;
+  margin: 0 0 3rem;
+}
+
+.turn-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.turn-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.turn-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.6rem;
+}
+
+.turn-controls button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.turn-controls button[data-go="-1"] {
+  background: transparent;
+  color: var(--accent);
+}
+
+.turn-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.turn-controls button:focus-visible,
+.turn summary:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.turn-count {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stop h2 {
+  margin-top: 0;
+  font-size: 1.5rem;
+}
+
+.stop + .stop {
+  margin-top: 2.5rem;
+}
+
+.is-stepping .stop + .stop {
+  margin-top: 0;
+}
+
+.hook {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.hook b {
+  font-weight: 600;
+}
+
+.turn-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  min-height: 44px;
+}
+
+.turn-log-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.turn-log-head label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.turn-log ol {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: seq -1;
+}
+
+.turn-log li {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1.4rem 10.6rem minmax(0, 1fr);
+  column-gap: 0.6rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 4px;
+  counter-increment: seq;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  transition: opacity 0.15s;
+}
+
+.turn-log li::before {
+  content: counter(seq);
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  text-align: right;
+}
+
+.turn-log li code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.turn-log li span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.turn-log li[data-model] code {
+  color: var(--model);
+}
+
+.turn-log li.is-new {
+  background: var(--accent-soft);
+}
+
+.turn-log li.is-new[data-model] {
+  background: var(--model-soft);
+}
+
+.turn-log li.is-future {
+  opacity: 0.28;
+}
+
+.model-only .turn-log li:not([data-model]),
+.model-only .turn-log li.is-future {
+  display: none;
+}
+
+.turn-key {
+  margin: 0.8rem 0 0;
+  padding-left: 0.6rem;
+  color: var(--model);
+  font-size: 0.84rem;
+}
+
+.turn-after {
+  max-width: 42rem;
+  margin-top: 3.5rem;
+}
+
+.turn-after h2 {
+  margin-top: 2.5rem;
+  font-size: 1.5rem;
+}
+
+.turn-after details {
+  border-top: 1px solid var(--line);
+}
+
+.turn-after summary {
+  padding: 0.8rem 0;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .turn-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-log li {
+    transition: none;
+  }
+}
