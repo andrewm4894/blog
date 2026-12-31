@@ -396,6 +396,12 @@ figcaption {
   min-width: 0;
 }
 
+/* Wrap long URLs and code names so posts don't scroll sideways on phones. */
+.post-header,
+.post-content {
+  overflow-wrap: break-word;
+}
+
 .post-content > :first-child {
   margin-top: 0;
 }
