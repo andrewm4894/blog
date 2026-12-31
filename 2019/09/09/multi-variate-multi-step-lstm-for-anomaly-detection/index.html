@@ -36,7 +36,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/site.css?v=20261231181623">
+    <link rel="stylesheet" href="/assets/css/site.css?v=20261231183301">
 
     
       <!-- PostHog Analytics -->
@@ -127,6 +127,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/4540e23d86fa02859191a38998661849.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/4540e23d86fa02859191a38998661849">View this code on GitHub</a></p>
 </div>
 
 <h2 id="id-fake-data">Fake Data!</h2>
@@ -152,6 +153,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/417f54744ccf1e8a909c9e373abd21fd.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/417f54744ccf1e8a909c9e373abd21fd">View this code on GitHub</a></p>
 </div>
 
 <p>This gives us our normal-ish real word looking data that we will use to train the model.</p>
@@ -173,6 +175,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/62174bbf299ecb36cada254314290644.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/62174bbf299ecb36cada254314290644">View this code on GitHub</a></p>
 </div>
 
 <p>And so below we can see our ‘broken’ data. I’ve set the broken segment to be quite wide here and its very obvious the broken data is totally different. The hope is that in reality the model once trained would be good at picking up much more nuanced changes in the data that are less obvious to the human eye.</p>
@@ -208,6 +211,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/58179c6e240163a45dc2acff1843f7f2.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/58179c6e240163a45dc2acff1843f7f2">View this code on GitHub</a></p>
 </div>
 
 <h2 id="id-build--train-the-model">Build &amp; Train The Model</h2>
@@ -217,6 +221,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/48fa72cf730eead43f3ce54cdb3842cb.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/48fa72cf730eead43f3ce54cdb3842cb">View this code on GitHub</a></p>
 </div>
 
 <p>We then call our “do everything” yhat_to_df_out() function on the training data and the predictions from the model.</p>
@@ -224,6 +229,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/9b8c108661fc640325f6be774a0a1861.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/9b8c108661fc640325f6be774a0a1861">View this code on GitHub</a></p>
 </div>
 
 <p>Now we can plot lots of things from df_out. For example here are the errors averaged across all five features are each timestep prediction horizon.</p>
@@ -231,6 +237,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/50bf96cc87ac37079c55516f4068a4b6.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/50bf96cc87ac37079c55516f4068a4b6">View this code on GitHub</a></p>
 </div>
 
 <p><img src="/assets/images/2019-09-09-multi-variate-multi-step-lstm-for-anomaly-detection/1_6HBimTV7Bete2b2_iB9gTw.jpeg" alt="" /></p>
@@ -248,6 +255,7 @@
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/fdb8ac2b8e8624e2a13e84b399f0faa1.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/fdb8ac2b8e8624e2a13e84b399f0faa1">View this code on GitHub</a></p>
 </div>
 
 <figure>

@@ -10,13 +10,13 @@
     
 
     <title>Weights &amp; Biases - log Keras model summary &amp; architecture | Andrew Maguire</title>
-    <meta name="description" content="Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras [model.summary()](https://github.com/keras-team/kera...">
+    <meta name="description" content="Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras model.summary() and plot_model() outputs to wandb.">
     <link rel="canonical" href="https://andrewm4894.com/2024/03/04/weights-biases-log-keras-model-summary-architecture/">
     <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/feed.xml">
 
     <meta property="og:site_name" content="Andrew Maguire">
     <meta property="og:title" content="Weights &amp;amp; Biases - log Keras model summary &amp;amp; architecture">
-    <meta property="og:description" content="Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras [model.summary()](https://github.com/keras-team/kera...">
+    <meta property="og:description" content="Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras model.summary() and plot_model() outputs to wandb.">
     <meta property="og:url" content="https://andrewm4894.com/2024/03/04/weights-biases-log-keras-model-summary-architecture/">
     <meta property="og:type" content="article">
     
@@ -41,7 +41,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/assets/css/site.css?v=20261231181623">
+    <link rel="stylesheet" href="/assets/css/site.css?v=20261231183301">
 
     
       <!-- PostHog Analytics -->
@@ -114,13 +114,14 @@
   
 
   <div class="post-content">
-    <p>Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras <code class="language-plaintext highlighter-rouge">[model.summary()](https://github.com/keras-team/keras/blob/v3.0.5/keras/models/model.py#L217)</code> and <code class="language-plaintext highlighter-rouge">[plot_model()](https://keras.io/api/utils/model_plotting_utils/#plotmodel-function)</code> outputs to <a href="https://wandb.ai/site">wandb</a>.</p>
+    <p>Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras <a href="https://github.com/keras-team/keras/blob/v3.0.5/keras/models/model.py#L217"><code class="language-plaintext highlighter-rouge">model.summary()</code></a> and <a href="https://keras.io/api/utils/model_plotting_utils/#plotmodel-function"><code class="language-plaintext highlighter-rouge">plot_model()</code></a> outputs to <a href="https://wandb.ai/site">wandb</a>.</p>
 
 <p>So below is one little recipie to do this, feel free to use and adapt however suits your needs.</p>
 
 <div class="gist-embed">
   <script src="https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d.js"></script>
 
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d">View this code on GitHub</a></p>
 </div>
 
   </div>
