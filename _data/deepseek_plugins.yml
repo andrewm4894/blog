@@ -18,7 +18,7 @@
       does: "Offers tools to the model as normal function calls"
     - id: tool-registry-ptc
       does: "Lets the model call tools by writing a program instead"
-      off: true
+      off_by_default: true
 - group: "Models"
   plugins:
     - id: llm
@@ -65,7 +65,7 @@
       does: "Keeps file changes inside the workspace"
     - id: fs-observation-policy
       does: "Makes the model read a file before changing it"
-      off: true
+      off_by_default: true
     - id: tool-bash
       does: "The Bash tool, on Mac and Linux"
     - id: tool-pwsh
@@ -232,7 +232,7 @@
       does: "Installs and enables plugins"
     - id: tool-plugin-manager
       does: "Lets an agent manage plugins"
-      off: true
+      off_by_default: true
     - id: config-editor
       does: "Saves and applies config changes"
     - id: settings
@@ -249,4 +249,4 @@
       does: "Carries calls between the UI and the harness"
     - id: agent-preset-registry
       does: "Sets up agents from presets"
-      off: true
+      off_by_default: true

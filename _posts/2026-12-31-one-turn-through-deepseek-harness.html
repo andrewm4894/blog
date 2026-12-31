@@ -458,7 +458,7 @@ redirect_from:
       <details>
         <summary>{{ g.group }} <span>{{ g.plugins.size }}</span></summary>
         <dl>
-          {% for p in g.plugins %}<div><dt>{{ p.id }}{% if p.off %} <small>off by default</small>{% endif %}</dt><dd>{{ p.does }}</dd></div>
+          {% for p in g.plugins %}<div><dt>{{ p.id }}{% if p.off_by_default %} <small>off by default</small>{% endif %}</dt><dd>{{ p.does }}</dd></div>
           {% endfor %}
         </dl>
       </details>
