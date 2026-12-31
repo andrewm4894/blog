@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/pr-17/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/pr-17/" rel="alternate" type="text/html" /><updated>2026-12-31T21:17:37+00:00</updated><id>https://andrewm4894.com/preview/pr-17/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/pr-17/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/pr-17/" rel="alternate" type="text/html" /><updated>2026-12-31T21:20:27+00:00</updated><id>https://andrewm4894.com/preview/pr-17/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
 </subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
 
 
@@ -420,6 +420,15 @@
     &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87&quot;&gt;summarizer.ts, lines 69–87&lt;/a&gt;&lt;/p&gt;
     &lt;p&gt;Putting it at the end is deliberate. The start of the request matches the last one, so the provider can reuse its cache and only the new part costs full price.&lt;/p&gt;
 
+    &lt;h3&gt;Can it look things up later?&lt;/h3&gt;
+    &lt;p&gt;Not by default. The full log is still there, but the checkpoint doesn&apos;t mention it and the standard setup has no tool for reading it.&lt;/p&gt;
+    &lt;p&gt;An experimental plugin called &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/session-search/README.md&quot;&gt;Session search&lt;/a&gt; adds that. It&apos;s off by default. Two of its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/tool-session-query/README.md&quot;&gt;five tools&lt;/a&gt; help here:&lt;/p&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;code&gt;session_event_search&lt;/code&gt; searches inside a session, including the current one.&lt;/li&gt;
+      &lt;li&gt;&lt;code&gt;session_event_read&lt;/code&gt; returns one full event.&lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p&gt;The cost is extra instructions and five tool descriptions in every request. The model also has to realize that something is missing before it goes looking.&lt;/p&gt;
+
     &lt;h3&gt;What can go wrong&lt;/h3&gt;
     &lt;ul&gt;
       &lt;li&gt;&lt;strong&gt;Details get lost.&lt;/strong&gt; If the summary leaves something out, the model no longer knows it, even though it&apos;s still in the log.&lt;/li&gt;
@@ -750,7 +759,7 @@
 
     &lt;details&gt;
       &lt;summary&gt;The conversation was compacted an hour ago. Where are the old messages?&lt;/summary&gt;
-      &lt;p&gt;Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say.&lt;/p&gt;
+      &lt;p&gt;Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say. It can only look further back if the Session search plugin is on.&lt;/p&gt;
     &lt;/details&gt;
   &lt;/section&gt;
   &lt;/div&gt;
