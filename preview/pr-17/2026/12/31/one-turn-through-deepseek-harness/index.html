@@ -36,9 +36,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/preview/pr-17/assets/css/site.css?v=20261231211051">
+    <link rel="stylesheet" href="/preview/pr-17/assets/css/site.css?v=20261231211602">
 
-    <link rel="stylesheet" href="/preview/pr-17/assets/css/turn.css?v=20261231211051">
+    <link rel="stylesheet" href="/preview/pr-17/assets/css/turn.css?v=20261231211602">
 
     
       <meta name="robots" content="noindex">
@@ -72,7 +72,7 @@
     <h1>DeepSeek agent harness</h1>
     <div class="post-meta">
       <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
-      <span>20 min read</span>
+      <span>22 min read</span>
       
         <span>
           
@@ -97,6 +97,7 @@
     <button type="button" role="tab" id="tab-plugins" aria-controls="panel-plugins" data-tab="plugins">Plugins</button>
     <button type="button" role="tab" id="tab-one-turn" aria-controls="panel-one-turn" data-tab="one-turn">Turn</button>
     <button type="button" role="tab" id="tab-stuck" aria-controls="panel-stuck" data-tab="stuck">Stuck</button>
+    <button type="button" role="tab" id="tab-compaction" aria-controls="panel-compaction" data-tab="compaction">Compaction</button>
     <button type="button" role="tab" id="tab-built-ins" aria-controls="panel-built-ins" data-tab="built-ins">Built-ins</button>
     <button type="button" role="tab" id="tab-code" aria-controls="panel-code" data-tab="code">Code</button>
     <button type="button" role="tab" id="tab-quiz" aria-controls="panel-quiz" data-tab="quiz">Quiz</button>
@@ -453,8 +454,71 @@
     <p>It's a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.</p>
   </section>
 
-  <p class="tab-next" hidden><button type="button" data-tab="built-ins">Next: Built-ins</button></p>
+  <p class="tab-next" hidden><button type="button" data-tab="compaction">Next: Compaction</button></p>
   <p class="tab-sources">Sources: the plugin's <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts">code</a>, lightly trimmed here, and its <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md">README</a>. The demo is my own copy of the rules, with the plugin's exact reminder text.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-compaction" role="tabpanel" aria-labelledby="tab-compaction">
+  <section class="turn-after">
+    <h2>What happens when the context fills up</h2>
+    <p>A model can only read so much at once. Before that limit, the harness swaps the old conversation for a summary and carries on. This is compaction, and of course it's a plugin.</p>
+
+    <div class="fill" id="fill" hidden>
+      <div class="fill-buttons">
+        <button type="button" data-fill="work">Do more work</button>
+        <button type="button" data-fill="compact">/compact</button>
+        <button type="button" data-fill="reset">Start again</button>
+      </div>
+      <p class="fill-status" role="status"></p>
+      <p class="fill-label"><b>What the model gets</b> <span data-size="model"></span></p>
+      <div class="fill-bar fill-model"><div class="fill-parts"></div><i class="fill-limit"></i></div>
+      <p class="fill-label"><b>What the session log holds</b> <span data-size="log"></span></p>
+      <div class="fill-bar fill-log"><div class="fill-parts"></div></div>
+      <ul class="fill-key">
+        <li class="is-fixed">system prompt and tools</li>
+        <li class="is-history">conversation</li>
+        <li class="is-checkpoint">checkpoint</li>
+        <li class="is-limit">when it compacts</li>
+      </ul>
+    </div>
+    <p>Nothing is deleted. The log keeps every message, and compaction only changes which parts the model gets.</p>
+
+    <h3>When it starts</h3>
+    <ul>
+      <li><strong>Before a step, when space runs low.</strong> By default that's when a tenth of the window is left, or 32,768 tokens if that's more.</li>
+      <li><strong>When the provider says the request is too long.</strong> It compacts, then retries once.</li>
+      <li><strong>When you switch to a model with a smaller window</strong> and the conversation won't fit.</li>
+      <li><strong>When you type <code>/compact</code>.</strong></li>
+    </ul>
+
+    <h3>What replaces the conversation</h3>
+    <p>One message, called a checkpoint. It has two parts:</p>
+    <div class="effect-card checkpoint">
+      <p class="effect-other"><small>stays as it was</small>System prompt</p>
+      <div class="checkpoint-new">
+        <b>Checkpoint</b>
+        <p><small>summary, written by the model</small>What's done, what was decided, what's left to do.</p>
+        <p><small>newest messages, copied as text</small>Up to 32,768 tokens, with the middle cut out of long tool results.</p>
+      </div>
+      <p class="effect-other"><small>stays as it was</small>Anything the model hasn't answered yet</p>
+    </div>
+
+    <h3>How it asks for the summary</h3>
+    <p>It sends the conversation as it stands, with this added at the end:</p>
+    <blockquote class="prompt"><p>You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.</p><p>Include:</p><ul><li>Current progress and key decisions made</li><li>Important context, constraints, or user preferences</li><li>What remains to be done (clear next steps)</li><li>Any critical data, examples, or references needed to continue</li></ul><p>Be concise, structured, and focused on helping the next LLM seamlessly continue the work.</p></blockquote>
+    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87">summarizer.ts, lines 69–87</a></p>
+    <p>Putting it at the end is deliberate. The start of the request matches the last one, so the provider can reuse its cache and only the new part costs full price.</p>
+
+    <h3>What can go wrong</h3>
+    <ul>
+      <li><strong>Details get lost.</strong> If the summary leaves something out, the model no longer knows it, even though it's still in the log.</li>
+      <li><strong>The summary fails.</strong> The turn carries on without it. After three failures in a row, it stops trying automatically.</li>
+      <li><strong>The conversation is too long to summarize.</strong> It first shortens long tool results, then leaves out the oldest messages.</li>
+    </ul>
+  </section>
+
+  <p class="tab-next" hidden><button type="button" data-tab="built-ins">Next: Built-ins</button></p>
+  <p class="tab-sources">Sources: the compaction plugin's <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/README.md">README</a> and <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/index.ts">code</a>. The demo uses its default trigger with a 1,000,000-token window. The sizes of the messages and the summary are made up.</p>
   </div>
 
   <div class="tab-panel" id="panel-built-ins" role="tabpanel" aria-labelledby="tab-built-ins">
@@ -682,7 +746,7 @@
   <div class="tab-panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code">
   <section class="turn-after">
     <h2>Code worth reading</h2>
-    <p>Four short pieces that explain a lot, then more places to look. I've trimmed the code, so follow the links for the real thing.</p>
+    <p>Three short pieces that explain a lot, then more places to look. I've trimmed the code, so follow the links for the real thing.</p>
 
     <h3>The whole agent loop</h3>
     <p>Take away the error handling, and an agent is a <code>while</code> loop. This is the Turn tab as code.</p>
@@ -741,12 +805,6 @@
 })</code></pre>
     <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/timeout-policy/src/index.ts#L55-L81">index.ts, lines 55–81</a> · how <code>next()</code> works: <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/events.ts#L290-L307">events.ts, lines 290–307</a></p>
 
-    <h3>The prompt that summarizes a long chat</h3>
-    <p>When the context fills up, older messages are replaced by a summary. This is what the model is asked for:</p>
-    <blockquote class="prompt"><p>You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.</p><p>Include:</p><ul><li>Current progress and key decisions made</li><li>Important context, constraints, or user preferences</li><li>What remains to be done (clear next steps)</li><li>Any critical data, examples, or references needed to continue</li></ul><p>Be concise, structured, and focused on helping the next LLM seamlessly continue the work.</p></blockquote>
-    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87">summarizer.ts, lines 69–87</a></p>
-    <p>It's sent as the last message of the existing conversation, not as a new one. The start of the request stays the same, so the provider can reuse its cache.</p>
-
     <h3>More to explore</h3>
     <ul class="explore">
       <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts">A tiny plugin</a> <span>21 lines, comments included.</span></li>
@@ -779,6 +837,10 @@
       <p>Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.</p>
     </details>
 
+    <details>
+      <summary>The conversation was compacted an hour ago. Where are the old messages?</summary>
+      <p>Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say.</p>
+    </details>
   </section>
   </div>
 </div>
@@ -810,6 +872,6 @@
         </div>
       </footer>
     </div>
-    <script src="/preview/pr-17/assets/js/turn.js?v=20261231211051"></script>
+    <script src="/preview/pr-17/assets/js/turn.js?v=20261231211602"></script>
   </body>
 </html>
