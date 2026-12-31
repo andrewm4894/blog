@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>Prime Agent | Andrew Maguire</title>
+    <meta name="description" content="What changes when an agent&#39;s only tool is a Python session that stays open.">
+    <link rel="canonical" href="https://andrewm4894.com/preview/pr-18/2026/12/31/prime-agent/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/pr-18/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="Prime Agent">
+    <meta property="og:description" content="What changes when an agent&#39;s only tool is a Python session that stays open.">
+    <meta property="og:url" content="https://andrewm4894.com/preview/pr-18/2026/12/31/prime-agent/">
+    <meta property="og:type" content="article">
+    
+    
+      <meta property="article:published_time" content="2026-12-31T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/pr-18/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/pr-18/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/pr-18/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/pr-18/assets/css/site.css?v=20261231214304">
+
+    <link rel="stylesheet" href="/preview/pr-18/assets/css/prime.css?v=20261231214304">
+
+    
+      <meta name="robots" content="noindex">
+    
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/pr-18/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/pr-18/">Posts</a>
+            <a href="/preview/pr-18/learning/">Learning</a>
+            <a href="/preview/pr-18/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/pr-18/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>Prime Agent</h1>
+    <div class="post-meta">
+      <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
+      <span>10 min read</span>
+      
+        <span>
+          
+            learning / 
+          
+            llm
+          
+        </span>
+      
+    </div>
+  </header>
+
+  
+
+  <div class="post-content">
+    
+<div class="prime">
+<p><a href="https://github.com/PrimeIntellect-ai/prime-agent">Prime Agent</a> is an open-source coding and research agent from Prime Intellect. Most agents give the model a list of tools. This one gives it a single tool: a Python session that stays open. These are my notes on what that changes, as of 31 December 2026.</p>
+
+<div class="tabs" role="tablist" aria-label="Sections" hidden>
+  <button type="button" role="tab" id="tab-idea" aria-controls="panel-idea" data-tab="idea">Idea</button>
+  <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" data-tab="tools">Tools</button>
+  <button type="button" role="tab" id="tab-demo" aria-controls="panel-demo" data-tab="demo">Demo</button>
+  <button type="button" role="tab" id="tab-limits" aria-controls="panel-limits" data-tab="limits">Limits</button>
+  <button type="button" role="tab" id="tab-results" aria-controls="panel-results" data-tab="results">Results</button>
+  <button type="button" role="tab" id="tab-training" aria-controls="panel-training" data-tab="training">Training</button>
+</div>
+
+<div class="tab-panel" id="panel-idea" role="tabpanel" aria-labelledby="tab-idea">
+<h2>One tool</h2>
+<p>To do anything, the model writes a piece of Python, called a cell. Running a shell command, editing a file and starting another agent are all functions it can call from there. Variables from one cell are still there in the next, as in a notebook.</p>
+
+<figure class="prime-map">
+  <svg viewBox="0 0 480 330" role="img" aria-labelledby="prime-map-title" font-family="IBM Plex Sans, sans-serif" font-size="15">
+    <title id="prime-map-title">The model sends code to a Python session. The session holds variables and calls the shell, file edits and other agents. Only printed output and results go back to the model.</title>
+    <defs><marker id="prime-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+    <rect x="1" y="1" width="478" height="62" rx="6" fill="#e8f2f6" stroke="#0f5c79"/>
+    <text x="240" y="28" text-anchor="middle" font-weight="600" fill="#0f5c79">Model</text>
+    <text x="240" y="49" text-anchor="middle" font-size="13.5" fill="#16181d">sees only its context: the messages so far</text>
+    <g stroke="#636b78" stroke-width="1.5"><path d="M130 64V128" marker-end="url(#prime-arrow)"/><path d="M350 129V65" marker-end="url(#prime-arrow)"/></g>
+    <text x="142" y="101" font-size="13.5" fill="#636b78">code</text>
+    <text x="338" y="101" text-anchor="end" font-size="13.5" fill="#636b78">what it prints</text>
+    <rect x="1" y="130" width="478" height="104" rx="6" fill="#fff" stroke="#9aa2af"/>
+    <text x="240" y="157" text-anchor="middle" font-weight="600" fill="#16181d">Python session</text>
+    <text x="240" y="178" text-anchor="middle" font-size="13.5" fill="#636b78">keeps every variable between cells</text>
+    <g font-family="IBM Plex Mono, monospace" font-size="13.5" fill="#16181d" text-anchor="middle"><rect x="92" y="192" width="82" height="28" rx="4" fill="#f3f4f6"/><text x="133" y="211">log</text><rect x="199" y="192" width="82" height="28" rx="4" fill="#f3f4f6"/><text x="240" y="211">rows</text><rect x="306" y="192" width="82" height="28" rx="4" fill="#f3f4f6"/><text x="347" y="211">errors</text></g>
+    <g stroke="#636b78" stroke-width="1.5"><path d="M75 235V271" marker-end="url(#prime-arrow)"/><path d="M240 235V271" marker-end="url(#prime-arrow)"/><path d="M405 235V271" marker-end="url(#prime-arrow)"/></g>
+    <g fill="#fff" stroke="#9aa2af"><rect x="1" y="273" width="148" height="56" rx="6"/><rect x="166" y="273" width="148" height="56" rx="6"/><rect x="331" y="273" width="148" height="56" rx="6"/></g>
+    <g text-anchor="middle" fill="#16181d"><text x="75" y="297">Shell</text><text x="240" y="297">Files</text><text x="405" y="297">Other agents</text></g>
+    <g text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#0f5c79"><text x="75" y="317">bash()</text><text x="240" y="317">edit()</text><text x="405" y="317">rlm.spawn()</text></g>
+  </svg>
+</figure>
+
+<p>This matters because a model has limited room for text, called its context. If an agent opens a big file by pasting it into the conversation, the file uses up that room. Here the file can sit in a variable, and the model sees only what its code prints or returns.</p>
+<p class="tab-next" hidden><button type="button" data-tab="tools">Next: Tools</button></p>
+<p class="prime-small prime-sources">Sources: <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md">the system prompt</a> and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/prime-agent-runtime/src/rlm/repl.md">how the Python session works</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-tools" role="tabpanel" aria-labelledby="tab-tools">
+<h2>The same job, two ways</h2>
+<p>Say there are 50 services, each with a small settings file. Which ones give up before they've finished retrying? That's any service where <code>timeout</code> is less than <code>retries</code> times <code>retry_wait</code>.</p>
+<div class="ways">
+  <div>
+    <h3>With separate tools</h3>
+    <pre><code>list_files("services")
+read_file("services/auth-api.json")
+read_file("services/auth-cache.json")
+read_file("services/auth-jobs.json")
+… 47 more</code></pre>
+    <p>All 50 files land in the model's context, about 7,900 characters. Then the model does the sums itself.</p>
+  </div>
+  <div class="is-model">
+    <h3>With one Python cell</h3>
+    <pre tabindex="0"><code>import json
+from pathlib import Path
+
+services = [json.loads(p.read_text()) for p in Path('services').glob('*.json')]
+too_short = [s['name'] for s in services
+             if s['timeout'] &lt; s['retries'] * s['retry_wait']]
+len(services), sorted(too_short)</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>(50, ['billing-sync', 'export-jobs', 'search-api'])</code></pre>
+    <p>The code and the answer come to about 300 characters, and Python does the sums.</p>
+  </div>
+</div>
+<p class="prime-small">The files are made up. The cell was written by hand and run in Prime Agent's Python runtime. The tool calls on the first card are a sketch.</p>
+<p>An agent with separate tools could do this too, by writing a script and running it from the shell. The difference is that Prime Agent always works this way, and <code>services</code> is still there for the next question.</p>
+
+<h2>It still has skills</h2>
+<p>A skill is a set of instructions for a kind of task. Python replaces the list of tools, but skills are still there to say how and when to do something. There are two kinds:</p>
+<ul>
+  <li><b>Python skills</b> come with code that's already loaded into the session. To shorten a long conversation, the model runs <code>await compact.run()</code>.</li>
+  <li><b>Markdown skills</b> are only instructions, which the model reads when it needs them. Skills that come with a repository <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#why-prime-agent">work this way</a>, so their code doesn't run automatically.</li>
+</ul>
+
+<h2>The catch</h2>
+<p>The model still has to be told which functions exist. That moves from the list of tools to the <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md">system prompt</a>, whose core part is about 25,000 characters long.</p>
+<p class="tab-next" hidden><button type="button" data-tab="demo">Next: Demo</button></p>
+<p class="prime-small prime-sources">Sources: <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md">the system prompt</a> and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#why-prime-agent">the README</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-demo" role="tabpanel" aria-labelledby="tab-demo">
+<h2>Find the problem in a 2 MB log</h2>
+<p>Say you ask: “Something broke yesterday. What was it?” There's one log file with 40,000 lines.</p>
+
+<div class="cells" id="cells">
+  <div class="cells-controls" hidden>
+    <button type="button" data-go="-1">Back</button>
+    <button type="button" data-go="1">Next</button>
+    <span aria-live="polite"></span>
+  </div>
+  
+  <section class="cell">
+    <h3>1. Load the file</h3>
+    <p>The agent reads the whole log into a variable and asks only for its length. The log is now in Python. The model has seen one number.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li class="is-new"><code>log</code> <small>2,133,503 characters</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li class="is-new">The length of the log</li></ul>
+        <p>47 characters of code and results</p>
+      </div>
+    </div>
+    <p class="cell-label">The model writes</p>
+    <pre tabindex="0"><code>log = open(&#39;server.log&#39;).read()
+len(log)</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>2133503</code></pre>
+    
+  </section>
+  
+  <section class="cell">
+    <h3>2. Pull out the errors</h3>
+    <p>It parses every line and keeps the failures in their own variable. Again, only two counts come back.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li><code>log</code> <small>2,133,503 characters</small></li><li class="is-new"><code>rows</code> <small>40,000 rows</small></li><li class="is-new"><code>errors</code> <small>416 rows</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li>The length of the log</li><li class="is-new">How many rows and errors</li></ul>
+        <p>208 characters of code and results</p>
+      </div>
+    </div>
+    <p class="cell-label">The model writes</p>
+    <pre tabindex="0"><code>import re
+rows = re.findall(r&#39;T(\d\d):\S+ status=(\d+) route=(\S+) ms=(\d+)&#39;, log)
+errors = [r for r in rows if r[1] != &#39;200&#39;]
+len(rows), len(errors)</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>(40000, 416)</code></pre>
+    
+  </section>
+  
+  <section class="cell">
+    <h3>3. Group them by route</h3>
+    <p>One route stands out. The model can see that without seeing any of the 416 errors.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li><code>log</code> <small>2,133,503 characters</small></li><li><code>rows</code> <small>40,000 rows</small></li><li><code>errors</code> <small>416 rows</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li>The length of the log</li><li>How many rows and errors</li><li class="is-new">Errors for each route</li></ul>
+        <p>370 characters of code and results</p>
+      </div>
+    </div>
+    <p class="cell-label">The model writes</p>
+    <pre tabindex="0"><code>from collections import Counter
+Counter(route for _, _, route, _ in errors)</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>Counter({&#39;/export&#39;: 315, &#39;/login&#39;: 30, &#39;/account&#39;: 25, &#39;/checkout&#39;: 24, &#39;/search&#39;: 22})</code></pre>
+    
+  </section>
+  
+  <section class="cell">
+    <h3>4. Find when it started</h3>
+    <p>Errors on /export jump from 2 to 27 at 14:00. That's the answer, from about 700 characters of code and results.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li><code>log</code> <small>2,133,503 characters</small></li><li><code>rows</code> <small>40,000 rows</small></li><li><code>errors</code> <small>416 rows</small></li><li class="is-new"><code>by_hour</code> <small>21 hours</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li>The length of the log</li><li>How many rows and errors</li><li>Errors for each route</li><li class="is-new">Errors on /export for each hour</li></ul>
+        <p>712 characters of code and results</p>
+      </div>
+    </div>
+    <p class="cell-label">The model writes</p>
+    <pre tabindex="0"><code>by_hour = Counter(hour for hour, _, route, _ in errors if route == &#39;/export&#39;)
+sorted(by_hour.items())</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>[(&#39;00&#39;, 2), (&#39;02&#39;, 3), (&#39;03&#39;, 3), (&#39;04&#39;, 1), (&#39;05&#39;, 2), (&#39;06&#39;, 3), (&#39;07&#39;, 1), (&#39;09&#39;, 1), (&#39;10&#39;, 1), (&#39;11&#39;, 1), (&#39;13&#39;, 2), (&#39;14&#39;, 27), (&#39;15&#39;, 26), (&#39;16&#39;, 31), (&#39;17&#39;, 36), (&#39;18&#39;, 34), (&#39;19&#39;, 18), (&#39;20&#39;, 25), (&#39;21&#39;, 30), (&#39;22&#39;, 34), (&#39;23&#39;, 34)]</code></pre>
+    
+  </section>
+  
+  <section class="cell">
+    <h3>5. Run out of room</h3>
+    <p>Suppose the conversation gets long and has to be compacted, which means older messages are replaced by a summary. Python isn't touched. Prime Agent adds a note telling the model which names it still has.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li><code>log</code> <small>2,133,503 characters</small></li><li><code>rows</code> <small>40,000 rows</small></li><li><code>errors</code> <small>416 rows</small></li><li><code>by_hour</code> <small>21 hours</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li class="is-new">A summary of the work so far</li><li class="is-new">The names still in Python</li></ul>
+        
+      </div>
+    </div>
+    
+    <p class="cell-label">The note it gets</p>
+    <pre class="cell-out"><code>Your Python kernel persisted through compaction; its remaining variables, imports, and helpers are still available. These names are still defined: Counter, by_hour, errors, log, re, rows.</code></pre>
+  </section>
+  
+  <section class="cell">
+    <h3>6. Ask something new</h3>
+    <p>You ask what kind of errors they were. The agent uses the variable it made in step 2, with no need to read or parse the log again. All 315 are 504s, which are timeouts.</p>
+    <div class="cell-stores">
+      <div>
+        <h4>In Python</h4>
+        <ul><li><code>log</code> <small>2,133,503 characters</small></li><li><code>rows</code> <small>40,000 rows</small></li><li><code>errors</code> <small>416 rows</small></li><li><code>by_hour</code> <small>21 hours</small></li></ul>
+      </div>
+      <div class="is-model">
+        <h4>In the model's context</h4>
+        <ul><li>A summary of the work so far</li><li>The names still in Python</li><li class="is-new">Status codes on /export</li></ul>
+        
+      </div>
+    </div>
+    <p class="cell-label">The model writes</p>
+    <pre tabindex="0"><code>Counter(status for _, status, route, _ in errors if route == &#39;/export&#39;)</code></pre>
+    <p class="cell-label">It gets back</p>
+    <pre class="cell-out"><code>Counter({&#39;504&#39;: 315})</code></pre>
+    
+  </section>
+  
+</div>
+<p class="prime-small">The log is made up and the cells are written by hand, so this isn't a recording of a model at work. The results are real: the cells were run in Prime Agent's own Python runtime. The compaction step is acted out, using the note's wording from the source. The character counts leave out the system prompt and your messages.</p>
+<p class="tab-next" hidden><button type="button" data-tab="limits">Next: Limits</button></p>
+<p class="prime-small prime-sources">Sources: <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/prime-agent-runtime/src/rlm/repl.md">how the Python session works</a> and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/session_engine/ipython_state.rs#L146">the note after compaction</a>.</p>
+</div>
+
+<div class="tab-panel" id="panel-limits" role="tabpanel" aria-labelledby="tab-limits">
+<h2>What can go wrong</h2>
+<ul>
+  <li><b>Printing too much.</b> Nothing stops the model from printing the whole log. Each cell's output is <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/kernel/shared.rs#L12-L14">cut at 65,536 characters</a>, which is still a lot of context.</li>
+  <li><b>Not looking closely enough.</b> The model only knows what it asked for. If the pattern in step 2 had skipped some lines, the counts would be wrong and nothing would say so.</li>
+  <li><b>Losing big variables.</b> Compaction <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/kernel/state_snapshot.rs#L10">removes any variable that takes more than 16 MiB to save</a>. The prompt suggests keeping large data on disk and loading it again.</li>
+  <li><b>Running code as you.</b> The Python session has your permissions, and the README says it is <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#getting-started">not a security sandbox</a>.</li>
+</ul>
+<p class="tab-next" hidden><button type="button" data-tab="results">Next: Results</button></p>
+<p class="prime-small prime-sources">Sources: the code linked above and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/usage.md">the usage rules</a> in the prompt.</p>
+</div>
+
+<div class="tab-panel" id="panel-results" role="tabpanel" aria-labelledby="tab-results">
+<h2>Does it help?</h2>
+<p>The <a href="https://arxiv.org/html/2608.23552">authors' paper</a> compares Prime Agent with another agent on nine long tasks, using three models. Prime Agent scored higher in 20 of the 27 pairs. The size of the gap varies a lot, as these rows for OOLONG, a long-context test, show:</p>
+<div class="prime-table"><table>
+  <thead><tr><th>Test</th><th>Model</th><th>Prime Agent</th><th>Other agent</th></tr></thead>
+  <tbody>
+    <tr><td>OOLONG</td><td>GLM-5.2</td><td>.700</td><td>.420 <small>Pi-mono</small></td></tr>
+    <tr><td>OOLONG</td><td>Opus 5</td><td>.900</td><td>.920 <small>Claude Code</small></td></tr>
+    <tr><td>OOLONG</td><td>GPT-5.6 Sol</td><td>.940</td><td>.900 <small>Codex</small></td></tr>
+  </tbody>
+</table></div>
+<p>The paper gives no uncertainty ranges, so small gaps may be noise. It also compares whole agents, so it can't say how much of the difference comes from the Python session.</p>
+<p class="tab-next" hidden><button type="button" data-tab="training">Next: Training</button></p>
+<p class="prime-small prime-sources">Sources: <a href="https://arxiv.org/html/2608.23552">the paper</a> (Table 1).</p>
+</div>
+
+<div class="tab-panel" id="panel-training" role="tabpanel" aria-labelledby="tab-training">
+<h2>Was the model trained for this?</h2>
+<p>Models have seen a lot of Python, so writing it isn't new to them. What's less familiar is the judgement around it: keeping data in a variable instead of printing it, remembering what's already there, and deciding when to start another agent.</p>
+<p>The authors say many of Prime Agent's features “<a href="https://arxiv.org/html/2608.23552">remain underused because current models were not trained to operate them</a>”. They expect training models and harnesses together to be the main way forward. A harness is the code around a model that makes it an agent. I didn't find a result in the paper for a model trained on Prime Agent, so this is still a prediction.</p>
+
+<h3>Two hints that it matters</h3>
+<ul>
+  <li><b>A habit that helps.</b> In a test of multi-day research, DeepSeek V4 Pro ran about six times more side experiments per training run in Prime Agent than in Claude Code. DeepSeek's own harness has a similar way of running code, so the authors think the model was probably trained on it. The choice of harness made little difference to the final results, though.</li>
+  <li><b>A habit that gets in the way.</b> GLM-5.3 gets <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/model_prompts.toml">extra instructions</a> to run commands with <code>bash()</code> and never with <code>subprocess</code>, the usual way to do it in Python:</li>
+</ul>
+<blockquote class="prime-quote">Never run shell commands through <code>subprocess</code>, <code>os.system</code>, or a helper that wraps them, even when you need the output.</blockquote>
+<p>My guess is that this is an old Python habit showing through.</p>
+
+<h3>Change the prompt or train the model?</h3>
+<p>If one sentence in the prompt fixes the problem, that's much cheaper than training. Training makes more sense when the model knows the rule but keeps choosing the wrong moment to use it. The risk is a model that fits one harness and does worse in others, or needs training again when the harness changes.</p>
+
+<h2>What I want to look at next</h2>
+<ul>
+  <li><b>Other agents as function calls.</b> <code>rlm.spawn()</code> starts another agent and returns straight away. The answer comes later as a message. How does the first agent keep track?</li>
+  <li><b><code>/refine</code>.</b> Prime Agent can review its own work and save lessons for later. What stops it from saving a bad one?</li>
+</ul>
+<p class="prime-small prime-sources">Sources: <a href="https://arxiv.org/html/2608.23552">the paper</a> (section 3.3 and the conclusion) and <a href="https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/bash-over-subprocess.md">the GLM-5.3 instructions</a>.</p>
+</div>
+</div>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/pr-18/2026/12/31/one-turn-through-deepseek-harness/">
+        <span>Previous</span>
+        <strong>DeepSeek agent harness</strong>
+      </a>
+    
+    
+  </nav>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/pr-18/">Posts</a>
+          <a href="/preview/pr-18/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    <script src="/preview/pr-18/assets/js/prime.js?v=20261231214304"></script>
+  </body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>Parallelize a wide df in Pandas | Andrew Maguire</title>
+    <meta name="description" content="">
+    <link rel="canonical" href="https://andrewm4894.com/preview/pr-18/2019/07/04/parallelize-a-wide-df-in-pandas/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/pr-18/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="Parallelize a wide df in Pandas">
+    <meta property="og:description" content="">
+    <meta property="og:url" content="https://andrewm4894.com/preview/pr-18/2019/07/04/parallelize-a-wide-df-in-pandas/">
+    <meta property="og:type" content="article">
+    
+    
+      <meta property="article:published_time" content="2019-07-04T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/pr-18/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/pr-18/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/pr-18/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/pr-18/assets/css/site.css?v=20261231214304">
+
+    
+
+    
+      <meta name="robots" content="noindex">
+    
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/pr-18/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/pr-18/">Posts</a>
+            <a href="/preview/pr-18/learning/">Learning</a>
+            <a href="/preview/pr-18/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/pr-18/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>Parallelize a wide df in Pandas</h1>
+    <div class="post-meta">
+      <time datetime="2019-07-04T00:00:00+00:00">2019-07-04</time>
+      <span>4 min read</span>
+      
+    </div>
+  </header>
+
+  
+
+  <div class="post-content">
+    <figure>
+
+  <p><img src="/assets/images/2019-07-04-parallelize-a-wide-df-in-pandas/capture.jpg" alt="" /></p>
+
+  <figcaption>
+
+    <p>I was going to make a pretty picture.</p>
+
+  </figcaption>
+
+</figure>
+
+<p>Sometimes you end up with a very <a href="https://en.wikipedia.org/wiki/Wide_and_narrow_data#Wide">wide</a> pandas dataframe and you are interested in doing the same types of operations (data processing, building a model etc.) but focused on subsets of the columns.</p>
+
+<p>For example if we had a wide df with different time series kpi’s represented as columns then we might want to do something like look at each kpi at a time, apply some pre-processing and build something like an <a href="https://machinelearningmastery.com/arima-for-time-series-forecasting-with-python/">ARIMA</a> time series model perhaps.</p>
+
+<p>This is the situation i found myself in recently and it took me best part of an afternoon to figure out. Usually when i find myself in that situation i try and squeeze out a blog post in case might be useful for someone else or future me.</p>
+
+<figure>
+
+  <p><img src="/assets/images/2019-07-04-parallelize-a-wide-df-in-pandas/code.png" alt="" /></p>
+
+  <figcaption>
+
+    <p>All the code in one glorious screenshot!</p>
+
+  </figcaption>
+
+</figure>
+
+<p><strong>Note</strong>: repository with all code is <a href="https://github.com/andrewm4894/parallelize_wide_df">here</a>. p.s. thanks to <a href="https://towardsdatascience.com/make-your-own-super-pandas-using-multiproc-1c04f41944a1">this</a> and <a href="http://www.racketracer.com/2016/07/06/pandas-in-parallel/">this</a> post that i built off of.</p>
+
+<p>For this example i’m afraid i’m going to use the Iris dataset :0 . This example is as minimal and easy as i could throw together, basically the aim of the code is to:</p>
+
+<ol>
+  <li>Build some function to take in a df, do some processing and spit out a new df.</li>
+  <li>Have that function be parameterized in some way as might be needed (e.g if you wanted to do slightly different work for one subset of columns).</li>
+  <li>Apply that function in parallel across the different subsets of your df that you want to process.</li>
+</ol>
+
+<p>There are two main functions of interest here <strong>parallelize_dataframe()</strong> and <strong>do_work()</strong> both of which live in their own file called <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions.py">my_functions.py</a> which can be imported into your jupyter notebook.</p>
+
+<div class="gist-embed">
+  <script src="https://gist.github.com/andrewm4894/932304809840d6cef7ed5c7fc21b72cb.js"></script>
+
+  <p class="gist-link"><a href="https://gist.github.com/andrewm4894/932304809840d6cef7ed5c7fc21b72cb">View this code on GitHub</a></p>
+</div>
+
+<p><strong>parallelize_dataframe()</strong> does the below things:</p>
+
+<ol>
+  <li>Break out df into a list of df’s based on the col_subsets list passed in as a parameter.</li>
+  <li>Wrap the function that was passed in into a partial along with the kwargs (this is how your parameters make it into the do_work() function).</li>
+  <li>Use map() from <a href="https://docs.python.org/3/library/multiprocessing.html">multiprocessing</a> to apply the func (along with the args you want to send it) to each subset of columns from your df in parallel.</li>
+  <li>Reduce all this back into on final df by joining all the resulting df’s from the map() output into one wide df again (note the assumption here of joining back on the df indexes - they need to be stable and meaningful).</li>
+</ol>
+
+<p>The <strong>do_work()</strong> function in this example is just a simple function to add some new columns as examples of types of pandas (or any other) goodness you might want to do. In reality in my case it would be more like a <strong>apply_model()</strong> type function that would take each subset of columns, do some feature extraction, train a model and then also score the data as needed to.</p>
+
+<p>Having the ability to do this for multiple subsets of columns in your wide df can really free up your time to focus on the more important things like dickying around with model parameters and different pre-processing steps :)</p>
+
+<p>That’s pretty much it, a productive afternoon (in the play center with kids i might add) and am quite pleased with myself.</p>
+
+<p><strong>Update:</strong> One addition i made to this as things got more complicated when i went to implement it was the ability to apply different function params to each subset df. For example if you wanted to pass in different parameters to the function for different columns. In the <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/do_parallel_zip.ipynb">do_parallel_zip.ipynb</a> and corresponding <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions_zip.py">my_functions_zip.py</a> (i’m calling them “_zip” as they use <a href="https://www.w3schools.com/python/ref_func_zip.asp">zip()</a> to “zip” up both the df_list and the corresponding kwargs to go with it to be unpacked later by <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions_zip.py#L34">do_work_zip()</a>).</p>
+
+<p>To be concrete, if we wanted to multiply the “sepal_…” cols by 100 and the “petal_..” cols by 0.5. We could use the “zip” approach like below (notebook <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/do_parallel_zip.ipynb">here</a>):</p>
+
+<p><img src="/assets/images/2019-07-04-parallelize-a-wide-df-in-pandas/capture-2.jpg" alt="" /></p>
+
+<p>Which is using the “zip” approach in <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions_zip.py#L6">parallelize_dataframe_zip()</a></p>
+
+<p><img src="/assets/images/2019-07-04-parallelize-a-wide-df-in-pandas/capture-3.jpg" alt="" /></p>
+
+<p>Where the zipped iterable is then unpacked as needed by the <a href="https://github.com/andrewm4894/parallelize_wide_df/blob/master/my_functions_zip.py#L34">do_work_zip()</a> function:</p>
+
+<p><img src="/assets/images/2019-07-04-parallelize-a-wide-df-in-pandas/capture-4.jpg" alt="" /></p>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/pr-18/2019/06/11/0-0-0-0/">
+        <span>Previous</span>
+        <strong>( 0 - 0 ) / 0 != 0</strong>
+      </a>
+    
+    
+      <a class="pagination-link pagination-link-next" href="/preview/pr-18/2019/07/20/clustering-cell-tower-usage-data/">
+        <span>Next</span>
+        <strong>Clustering Cell Tower Usage Data</strong>
+      </a>
+    
+  </nav>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/pr-18/">Posts</a>
+          <a href="/preview/pr-18/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    
+  </body>
+</html>
