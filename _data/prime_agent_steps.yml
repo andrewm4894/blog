@@ -1,0 +1,86 @@
+# Output captured from Prime Agent's REPL runtime at commit e961dfbc, Python 3.13.
+# "chars" is the running total of cell code plus results.
+- title: Load the file
+  text: The agent reads the whole log into a variable and asks only for its length. The log is now in Python. The model has seen one number.
+  code: |-
+    log = open('server.log').read()
+    len(log)
+  output: "2133503"
+  chars: "47"
+  names:
+    - { name: log, size: "2,133,503 characters", fresh: true }
+  context:
+    - { text: "The length of the log", fresh: true }
+- title: Pull out the errors
+  text: It parses every line and keeps the failures in their own variable. Again, only two counts come back.
+  code: |-
+    import re
+    rows = re.findall(r'T(\d\d):\S+ status=(\d+) route=(\S+) ms=(\d+)', log)
+    errors = [r for r in rows if r[1] != '200']
+    len(rows), len(errors)
+  output: "(40000, 416)"
+  chars: "208"
+  names:
+    - { name: log, size: "2,133,503 characters" }
+    - { name: rows, size: "40,000 rows", fresh: true }
+    - { name: errors, size: "416 rows", fresh: true }
+  context:
+    - { text: "The length of the log" }
+    - { text: "How many rows and errors", fresh: true }
+- title: Group them by route
+  text: One route stands out. The model can see that without seeing any of the 416 errors.
+  code: |-
+    from collections import Counter
+    Counter(route for _, _, route, _ in errors)
+  output: "Counter({'/export': 315, '/login': 30, '/account': 25, '/checkout': 24, '/search': 22})"
+  chars: "370"
+  names:
+    - { name: log, size: "2,133,503 characters" }
+    - { name: rows, size: "40,000 rows" }
+    - { name: errors, size: "416 rows" }
+  context:
+    - { text: "The length of the log" }
+    - { text: "How many rows and errors" }
+    - { text: "Errors for each route", fresh: true }
+- title: Find when it started
+  text: Errors on /export jump from 2 to 27 at 14:00. That's the answer, from about 700 characters of code and results.
+  code: |-
+    by_hour = Counter(hour for hour, _, route, _ in errors if route == '/export')
+    sorted(by_hour.items())
+  output: "[('00', 2), ('02', 3), ('03', 3), ('04', 1), ('05', 2), ('06', 3), ('07', 1), ('09', 1), ('10', 1), ('11', 1), ('13', 2), ('14', 27), ('15', 26), ('16', 31), ('17', 36), ('18', 34), ('19', 18), ('20', 25), ('21', 30), ('22', 34), ('23', 34)]"
+  chars: "712"
+  names:
+    - { name: log, size: "2,133,503 characters" }
+    - { name: rows, size: "40,000 rows" }
+    - { name: errors, size: "416 rows" }
+    - { name: by_hour, size: "21 hours", fresh: true }
+  context:
+    - { text: "The length of the log" }
+    - { text: "How many rows and errors" }
+    - { text: "Errors for each route" }
+    - { text: "Errors on /export for each hour", fresh: true }
+- title: Run out of room
+  text: Suppose the conversation gets long and has to be compacted, which means older messages are replaced by a summary. Python isn't touched. Prime Agent adds a note telling the model which names it still has.
+  note: "Your Python kernel persisted through compaction; its remaining variables, imports, and helpers are still available. These names are still defined: Counter, by_hour, errors, log, re, rows."
+  names:
+    - { name: log, size: "2,133,503 characters" }
+    - { name: rows, size: "40,000 rows" }
+    - { name: errors, size: "416 rows" }
+    - { name: by_hour, size: "21 hours" }
+  context:
+    - { text: "A summary of the work so far", fresh: true }
+    - { text: "The names still in Python", fresh: true }
+- title: Ask something new
+  text: You ask what kind of errors they were. The agent uses the variable it made in step 2, with no need to read or parse the log again. All 315 are 504s, which are timeouts.
+  code: |-
+    Counter(status for _, status, route, _ in errors if route == '/export')
+  output: "Counter({'504': 315})"
+  names:
+    - { name: log, size: "2,133,503 characters" }
+    - { name: rows, size: "40,000 rows" }
+    - { name: errors, size: "416 rows" }
+    - { name: by_hour, size: "21 hours" }
+  context:
+    - { text: "A summary of the work so far" }
+    - { text: "The names still in Python" }
+    - { text: "Status codes on /export", fresh: true }
