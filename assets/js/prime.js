@@ -53,3 +53,29 @@
   if (fromHash()) bar.scrollIntoView();
 })();
 
+(function () {
+  // The demo. Without JavaScript every step is shown in order.
+  var root = document.getElementById('cells');
+  var steps = Array.from(root.querySelectorAll('.cell'));
+  var controls = root.querySelector('.cells-controls');
+  var count = controls.querySelector('span');
+  var current = 0;
+
+  function render() {
+    steps.forEach(function (step, i) { step.hidden = i !== current; });
+    count.textContent = (current + 1) + ' of ' + steps.length;
+    controls.querySelector('[data-go="-1"]').disabled = current === 0;
+    controls.querySelector('[data-go="1"]').disabled = current === steps.length - 1;
+  }
+
+  controls.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-go]');
+    if (!button) return;
+    current = Math.min(steps.length - 1, Math.max(0, current + Number(button.dataset.go)));
+    render();
+  });
+
+  controls.hidden = false;
+  root.classList.add('is-stepping');
+  render();
+})();
