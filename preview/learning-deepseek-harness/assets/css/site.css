@@ -483,6 +483,11 @@ figcaption {
   overflow-x: auto;
 }
 
+.gist-link {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
 .gist-embed .gist {
   margin: 0 !important;
 }

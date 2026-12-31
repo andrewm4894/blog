@@ -36,9 +36,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/site.css?v=20261231180243">
+    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/site.css?v=20261231183718">
 
-    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/turn.css?v=20261231180243">
+    <link rel="stylesheet" href="/preview/learning-deepseek-harness/assets/css/turn.css?v=20261231183718">
 
     
       <meta name="robots" content="noindex">
@@ -222,7 +222,7 @@
     </details>
     <details>
       <summary>The model keeps making the same tool call. How could a plugin nudge it without changing the loop?</summary>
-      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this at 3, 5 and 8 repeats.</p>
+      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this, and I look at it in <a href="/preview/learning-deepseek-harness/2026/12/31/nudging-an-agent-out-of-a-loop/">Nudging an agent out of a loop</a>.</p>
     </details>
 
     <h2>Sources</h2>
@@ -241,6 +241,11 @@
       </a>
     
     
+      <a class="pagination-link pagination-link-next" href="/preview/learning-deepseek-harness/2026/12/31/nudging-an-agent-out-of-a-loop/">
+        <span>Next</span>
+        <strong>Nudging an agent out of a loop</strong>
+      </a>
+    
   </nav>
 </article>
 
@@ -258,6 +263,6 @@
         </div>
       </footer>
     </div>
-    <script src="/preview/learning-deepseek-harness/assets/js/turn.js?v=20261231180243"></script>
+    <script src="/preview/learning-deepseek-harness/assets/js/turn.js?v=20261231183718"></script>
   </body>
 </html>
