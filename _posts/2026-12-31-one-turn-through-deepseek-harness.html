@@ -1,7 +1,7 @@
 ---
 title: "One turn through DeepSeek Harness"
 date: 2026-12-31
-description: "Step through a single agent turn, from your message to the model, the tools and the log."
+description: "Step through a single agent turn, from your message to the model, the tools and the log. Then play the model and get stuck in a loop."
 categories:
   - "learning"
   - "llm"
@@ -11,6 +11,8 @@ tags:
 layout: post
 stylesheet: /assets/css/turn.css
 script: /assets/js/turn.js
+redirect_from:
+  - /2026/12/31/nudging-an-agent-out-of-a-loop/
 ---
 
 <p>You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</p>
@@ -135,6 +137,66 @@ script: /assets/js/turn.js
     </aside>
   </div>
 
+  <section class="turn-after" id="stuck">
+    <h2>When the model gets stuck</h2>
+    <p>That turn went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, <code>repeat-tool-reminder</code>. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn't know it's there.</p>
+  </section>
+
+  <div class="nudge" id="nudge" hidden>
+    <h3>You be the model</h3>
+    <p>Make some tool calls. Try the first one three times.</p>
+    <div class="nudge-body">
+      <div class="nudge-controls">
+        <div class="nudge-buttons">
+          <button type="button" data-tool="grep" data-args='{"pattern":"timeout"}'>grep "timeout"</button>
+          <button type="button" data-tool="grep" data-args='{"pattern":"timeouts"}'>grep "timeouts"</button>
+          <button type="button" data-tool="todo_write" data-args='{"todos":["Find the timeout"]}'>todo_write</button>
+          <button type="button" data-tool="job_output" data-args='{"job_id":"job-1"}'>job_output</button>
+          <button type="button" data-user>New user message</button>
+        </div>
+        <p class="nudge-state" role="status"></p>
+        <p class="nudge-presets">Or play a run:
+          <button type="button" data-play="stuck">a stuck agent</button>
+          <button type="button" data-play="todos">a loop with to-do updates in between</button>
+          <button type="button" data-play="near">two calls taking turns</button>
+        </p>
+        <button type="button" class="nudge-clear" data-clear>Clear</button>
+      </div>
+      <div class="nudge-log" tabindex="0" role="log" aria-label="Conversation">
+        <p class="nudge-empty">Your calls will appear here.</p>
+        <ol></ol>
+      </div>
+    </div>
+  </div>
+
+  <section class="turn-after">
+    <h3>The rules</h3>
+    <ul>
+      <li><strong>Same tool, same arguments.</strong> That's a repeat. The order of the arguments doesn't matter, but any other difference starts the count again.</li>
+      <li><strong>Reminders come at 3, 5 and 8.</strong> The first is general. The later ones name the tool, the count and the arguments.</li>
+      <li><strong>Some tools don't count.</strong> Updating a to-do list between two identical searches doesn't hide the loop.</li>
+      <li><strong>Some things reset the count.</strong> A new message from you does. So does successfully reading a background job, because something may have changed.</li>
+      <li><strong>Denied calls count.</strong> A model that keeps asking for something it isn't allowed to do is also stuck.</li>
+    </ul>
+
+    <h3>How it hooks in</h3>
+    <p>It uses two of the hooks from the walkthrough. At <code>agent/pre-step</code> it clears the count if you've sent a message. At <code>tools/post-execute</code> it updates the count and may attach a reminder:</p>
+<pre><code>ctx.on('tools/post-execute', async (exec, result, next) =&gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})</code></pre>
+    <p>Calling <code>next()</code> lets every other plugin have its say, and the tool's own result stays as it was. The loop logs the reminder as a <code>user/message</code>, labeled as coming from this plugin, so the model sees it on its next request. The count isn't logged, so resuming a saved session starts again from zero.</p>
+
+    <h3>Does it help?</h3>
+    <p>The plugin's README doesn't say how often a reminder gets a model unstuck. To find out, I'd run the same tasks with the plugin on and off and compare how many get finished and how many repeated calls they make. I'd include tasks where repeating a call is the right thing to do.</p>
+    <p>It's a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.</p>
+  </section>
+
   <section class="turn-after">
     <h2>Check yourself</h2>
     <details>
@@ -146,12 +208,13 @@ script: /assets/js/turn.js
       <p>Everything already saved to the log, but none of the partial reply. It's only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.</p>
     </details>
     <details>
-      <summary>The model keeps making the same tool call. How could a plugin nudge it without changing the loop?</summary>
-      <p>Count the calls at <code>tools/post-execute</code> and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in <a href="{{ src }}packages/guard/repeat-tool-reminder/README.md">repeat-tool-reminder</a> plugin does this, and I look at it in <a href="{{ '/2026/12/31/nudging-an-agent-out-of-a-loop/' | relative_url }}">Nudging an agent out of a loop</a>.</p>
+      <summary>The model alternates between two searches, forever. When does the reminder arrive?</summary>
+      <p>Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.</p>
     </details>
 
     <h2>Sources</h2>
     <p>The events come from <a href="{{ src }}apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl">a session log</a> in the project's test fixtures. The harness is real, but the model's replies are scripted for the test. I've shortened the contents, including the user message. The order and event names are unchanged.</p>
     <p>The explanation follows <a href="{{ src }}packages/core/agent-loop/src/agent.ts">the loop's source</a>, the <a href="{{ src }}docs/architecture.md#turn-flow">architecture guide</a> and the <a href="{{ src }}docs/agent-lifecycle.md">lifecycle diagram</a>, all as of 29 December 2026. The project is in developer preview, so details will change.</p>
+    <p>The loop plugin's rules and code come from its <a href="{{ src }}packages/guard/repeat-tool-reminder/src/index.ts">source</a> and <a href="{{ src }}packages/guard/repeat-tool-reminder/README.md">README</a>, and its settings from the <a href="{{ src }}packages/bundle/base/cordis.patch.yml">default configuration</a>. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin's exact reminder text.</p>
   </section>
 </div>
