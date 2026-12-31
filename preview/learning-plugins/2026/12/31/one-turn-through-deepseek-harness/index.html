@@ -36,9 +36,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/site.css?v=20261231211737">
+    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/site.css?v=20261231212023">
 
-    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/turn.css?v=20261231211737">
+    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/turn.css?v=20261231212023">
 
     
       <meta name="robots" content="noindex">
@@ -72,7 +72,7 @@
     <h1>DeepSeek agent harness</h1>
     <div class="post-meta">
       <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
-      <span>22 min read</span>
+      <span>23 min read</span>
       
         <span>
           
@@ -509,6 +509,15 @@
     <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87">summarizer.ts, lines 69–87</a></p>
     <p>Putting it at the end is deliberate. The start of the request matches the last one, so the provider can reuse its cache and only the new part costs full price.</p>
 
+    <h3>Can it look things up later?</h3>
+    <p>Not by default. The full log is still there, but the checkpoint doesn't mention it and the standard setup has no tool for reading it.</p>
+    <p>An experimental plugin called <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/session-search/README.md">Session search</a> adds that. It's off by default. Two of its <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/tool-session-query/README.md">five tools</a> help here:</p>
+    <ul>
+      <li><code>session_event_search</code> searches inside a session, including the current one.</li>
+      <li><code>session_event_read</code> returns one full event.</li>
+    </ul>
+    <p>The cost is extra instructions and five tool descriptions in every request. The model also has to realize that something is missing before it goes looking.</p>
+
     <h3>What can go wrong</h3>
     <ul>
       <li><strong>Details get lost.</strong> If the summary leaves something out, the model no longer knows it, even though it's still in the log.</li>
@@ -839,7 +848,7 @@
 
     <details>
       <summary>The conversation was compacted an hour ago. Where are the old messages?</summary>
-      <p>Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say.</p>
+      <p>Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say. It can only look further back if the Session search plugin is on.</p>
     </details>
   </section>
   </div>
@@ -872,6 +881,6 @@
         </div>
       </footer>
     </div>
-    <script src="/preview/learning-plugins/assets/js/turn.js?v=20261231211737"></script>
+    <script src="/preview/learning-plugins/assets/js/turn.js?v=20261231212023"></script>
   </body>
 </html>
