@@ -1,0 +1,1633 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/learning-gepa/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/learning-gepa/" rel="alternate" type="text/html" /><updated>2026-12-31T23:47:59+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">GEPA</title><link href="https://andrewm4894.com/preview/learning-gepa/2026/12/31/gepa/" rel="alternate" type="text/html" title="GEPA" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2026/12/31/gepa</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2026/12/31/gepa/">&lt;div class=&quot;gepa&quot;&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/gepa-ai/gepa&quot;&gt;GEPA&lt;/a&gt; is an open-source tool that improves text by testing it. The text can be a prompt, some code or a skill, which is a file of instructions an agent reads before a kind of task. These are my notes on how it works for skills, as of 31 December 2026.&lt;/p&gt;
+
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Sections&quot; hidden&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-idea&quot; aria-controls=&quot;panel-idea&quot; data-tab=&quot;idea&quot;&gt;Idea&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-demo&quot; aria-controls=&quot;panel-demo&quot; data-tab=&quot;demo&quot;&gt;Demo&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-climbing&quot; aria-controls=&quot;panel-climbing&quot; data-tab=&quot;climbing&quot;&gt;Climbing&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-results&quot; aria-controls=&quot;panel-results&quot; data-tab=&quot;results&quot;&gt;Results&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-limits&quot; aria-controls=&quot;panel-limits&quot; data-tab=&quot;limits&quot;&gt;Limits&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-thoughts&quot; aria-controls=&quot;panel-thoughts&quot; data-tab=&quot;thoughts&quot;&gt;Thoughts&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-idea&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-idea&quot;&gt;
+&lt;h2&gt;Learn from what went wrong&lt;/h2&gt;
+&lt;p&gt;The model doing the work never changes. Only its instructions do. GEPA goes round this loop until it runs out of budget:&lt;/p&gt;
+
+&lt;figure class=&quot;gepa-map&quot;&gt;
+  &lt;svg viewBox=&quot;0 0 480 352&quot; role=&quot;img&quot; aria-labelledby=&quot;gepa-map-title&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot;&gt;
+    &lt;title id=&quot;gepa-map-title&quot;&gt;A loop. Pick a version of the skill, run it on a few practice tasks, have a second model read what happened and rewrite the skill, then test the new version. If it did better it joins the pool of versions. If not, it is thrown away.&lt;/title&gt;
+    &lt;defs&gt;&lt;marker id=&quot;gepa-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+    &lt;rect x=&quot;1&quot; y=&quot;1&quot; width=&quot;478&quot; height=&quot;62&quot; rx=&quot;6&quot; fill=&quot;#eef5ec&quot; stroke=&quot;#3d6b35&quot;/&gt;
+    &lt;text x=&quot;240&quot; y=&quot;28&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#3d6b35&quot;&gt;Pool of skill versions&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;49&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#16181d&quot;&gt;each one scored on the same set of cases&lt;/text&gt;
+    &lt;g fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;&gt;&lt;rect x=&quot;1&quot; y=&quot;120&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;1&quot; y=&quot;238&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;271&quot; y=&quot;238&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;271&quot; y=&quot;120&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;&lt;text x=&quot;105&quot; y=&quot;147&quot;&gt;1. Run it&lt;/text&gt;&lt;text x=&quot;105&quot; y=&quot;265&quot;&gt;2. Read what happened&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;265&quot;&gt;3. Rewrite the skill&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;147&quot;&gt;4. Run it again&lt;/text&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;105&quot; y=&quot;168&quot;&gt;on a few practice tasks&lt;/text&gt;&lt;text x=&quot;105&quot; y=&quot;286&quot;&gt;steps, score, feedback&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;286&quot;&gt;by a second model&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;168&quot;&gt;on the same tasks&lt;/text&gt;&lt;/g&gt;
+    &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; fill=&quot;none&quot;&gt;&lt;path d=&quot;M105 64V118&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M105 183V236&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M210 269H269&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M375 237V184&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M375 119V65&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;/g&gt;
+    &lt;text x=&quot;117&quot; y=&quot;96&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;pick one&lt;/text&gt;
+    &lt;text x=&quot;363&quot; y=&quot;96&quot; text-anchor=&quot;end&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;better? keep it&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;336&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;If it didn&apos;t do better, the new version is thrown away.&lt;/text&gt;
+  &lt;/svg&gt;
+&lt;/figure&gt;
+
+&lt;p&gt;Two parts of this stand out to me.&lt;/p&gt;
+
+&lt;h3&gt;The feedback is written down&lt;/h3&gt;
+&lt;p&gt;A score of 0 says something failed. It doesn&apos;t say why. GEPA also passes along the agent&apos;s steps and any written feedback, such as a failed test&apos;s output. The second model gets the current instructions, the examples and the feedback, and is &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/instruction_proposal.py#L151&quot;&gt;asked to write a new version&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h3&gt;It keeps more than one winner&lt;/h3&gt;
+&lt;p&gt;The obvious approach is to always build on the version with the best average. GEPA instead looks at each case separately and asks which versions do best on it. A version with a worse average can stay if it&apos;s the only one that gets some hard case right. This is called Pareto selection. GEPA is short for Genetic-Pareto.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;demo&quot;&gt;Next: Demo&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the GEPA paper&lt;/a&gt; (section 3 and algorithm 1), &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/instruction_proposal.py#L151&quot;&gt;the rewriting prompt&lt;/a&gt; and &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/acceptance.py&quot;&gt;the rule for keeping a version&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-demo&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-demo&quot;&gt;
+&lt;h2&gt;Teach a shop&apos;s agent about refunds&lt;/h2&gt;
+&lt;p&gt;An online shop has an agent that answers refund requests. Every version of its skill is checked on four cases:&lt;/p&gt;
+&lt;ul class=&quot;cases&quot;&gt;
+  &lt;li&gt;&lt;b&gt;A&lt;/b&gt; Arrived broken, bought last week. &lt;span&gt;Refund it.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;B&lt;/b&gt; Changed their mind after 45 days. &lt;span&gt;Say no.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;C&lt;/b&gt; Stopped working after 45 days. &lt;span&gt;Refund it.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;D&lt;/b&gt; Gave no order number. &lt;span&gt;Ask for it.&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;div class=&quot;evolve&quot; id=&quot;evolve&quot;&gt;
+  &lt;div class=&quot;evolve-controls&quot; hidden&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+    &lt;span aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;1. Start with a vague skill&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 1 says yes to everyone. That&apos;s right for A and C, and wrong for B and D.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 1 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;2. Add a time limit&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Feedback from a practice run: “This customer had changed their mind after two months. The limit is 30 days.” The new rule fixes B, but it breaks C.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 2 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;Only refund within 30 days.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;3. Build on version 2&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;40%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;60%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 3 also asks for a missing order number. It has the best total, but only version 1 passes C. So GEPA drops version 2 and keeps version 1 in play.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 3 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li&gt;Only refund within 30 days.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If there&apos;s no order number, ask for it first.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;4. Go back to version 1&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;4&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Say version 1 gets picked this time. Starting from there, the model writes a rule that treats faults and changed minds differently. Now versions 3 and 4 each win a case the other loses.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 4 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;5. Build on version 4&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;4&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;5&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 4 gets picked, and feedback about a missing order number adds the last rule. Version 5 passes all four.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 5 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li&gt;If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If there&apos;s no order number, ask for it first.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+&lt;/div&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;The shop, the skill and the passes and fails are made up. The chances come from running GEPA&apos;s own selection code on them. If two versions tie, “best average” picks the older one. GEPA&apos;s chance depends on how many cases a version wins or ties, after dropping versions the others already cover.&lt;/p&gt;
+
+&lt;h2&gt;What the last column misses&lt;/h2&gt;
+&lt;p&gt;At step 3, always picking the best average would mean only ever editing version 3. Its 30-day rule is exactly what makes it fail C. An edit to version 3 could still fix that. But version 1 already gets C right, and GEPA gives it a 40% chance of being the next one to build on.&lt;/p&gt;
+&lt;p&gt;In the paper, the practice tasks that produce the feedback are kept separate from the cases used for scoring. The model doing the rewriting never sees the scoring cases.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;climbing&quot;&gt;Next: Climbing&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gepa_utils.py&quot;&gt;how a version is picked&lt;/a&gt;, &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/candidate_selector.py&quot;&gt;the best-average option&lt;/a&gt; and &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (section 3.1 and algorithm 2).&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-climbing&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-climbing&quot;&gt;
+&lt;h2&gt;What is it climbing?&lt;/h2&gt;
+&lt;p&gt;The score on a set of tasks. That can be a benchmark, or any tasks you can mark. You split them into three:&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Practice.&lt;/b&gt; The rewriting model reads what went wrong on these.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Validation.&lt;/b&gt; These score each version and decide which ones to build on.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Test.&lt;/b&gt; You leave these alone until the end, to check that the gain is real.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The last group matters because GEPA is climbing the score, which isn&apos;t quite the same as being good at the job. The winner was picked for its validation score, so that number will look a bit better than it should.&lt;/p&gt;
+
+&lt;h2&gt;When does it take a step?&lt;/h2&gt;
+&lt;p&gt;A rewrite runs on the same few practice tasks as the version it came from, 3 by default. It has to score higher in total to be kept. A tie is thrown away.&lt;/p&gt;
+&lt;p&gt;It only has to beat its own parent, not the best version so far. That&apos;s how version 2 got into the pool in the demo, with the same two passes as version 1.&lt;/p&gt;
+
+&lt;h2&gt;Two hills&lt;/h2&gt;
+&lt;p&gt;Think of every possible skill as a spot on this line, with its average score as the height. The left hill is a skill that&apos;s good at one kind of case. The right hill is good at both. The climb starts in between, where the nearest way up is left.&lt;/p&gt;
+
+&lt;div class=&quot;climb&quot; id=&quot;climb&quot;&gt;
+  &lt;div class=&quot;climb-controls&quot; hidden&gt;
+    &lt;div class=&quot;climb-choice&quot; role=&quot;group&quot; aria-label=&quot;How the next version is picked&quot;&gt;
+      &lt;button type=&quot;button&quot; data-strategy=&quot;best&quot; aria-pressed=&quot;false&quot;&gt;Always the best&lt;/button&gt;&lt;button type=&quot;button&quot; data-strategy=&quot;gepa&quot; aria-pressed=&quot;false&quot;&gt;GEPA&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;label&gt;Rewrites tried: &lt;output&gt;30&lt;/output&gt;
+      &lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;30&quot; value=&quot;30&quot;&gt;&lt;/label&gt;
+  &lt;/div&gt;
+  
+  &lt;figure data-strategy=&quot;best&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 246&quot; role=&quot;img&quot; aria-label=&quot;Always the best: after 30 rewrites the best version scores 40 out of 100.&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14&quot;&gt;
+      &lt;path d=&quot;M10.0 200.5 L14.6 198.3 L19.2 195.8 L23.8 193.0 L28.4 190.0 L33.0 186.8 L37.6 183.4 L42.2 179.7 L46.8 175.9 L51.4 171.9 L56.0 167.7 L60.6 163.5 L65.2 159.2 L69.8 154.9 L74.4 150.7 L79.0 146.6 L83.6 142.6 L88.2 138.9 L92.8 135.4 L97.4 132.3 L102.0 129.6 L106.6 127.2 L111.2 125.4 L115.8 124.1 L120.4 123.3 L125.0 123.0 L129.6 123.2 L134.2 124.0 L138.8 125.3 L143.4 127.2 L148.0 129.4 L152.6 132.1 L157.2 135.2 L161.8 138.6 L166.4 142.2 L171.0 146.1 L175.6 150.1 L180.2 154.1 L184.8 158.2 L189.4 162.2 L194.0 166.1 L198.6 169.9 L203.2 173.4 L207.8 176.7 L212.4 179.6 L217.0 182.2 L221.6 184.5 L226.2 186.3 L230.8 187.7 L235.4 188.7 L240.0 189.2 L244.6 189.2 L249.2 188.8 L253.8 186.0 L258.4 181.5 L263.0 176.5 L267.6 171.1 L272.2 165.1 L276.8 158.7 L281.4 151.8 L286.0 144.4 L290.6 136.8 L295.2 128.7 L299.8 120.4 L304.4 112.0 L309.0 103.4 L313.6 94.8 L318.2 86.4 L322.8 78.1 L327.4 70.2 L332.0 62.7 L336.6 55.8 L341.2 49.6 L345.8 44.1 L350.4 39.5 L355.0 35.8 L359.6 33.2 L364.2 31.5 L368.8 31.0 L373.4 31.5 L378.0 33.2 L382.6 35.8 L387.2 39.5 L391.8 44.1 L396.4 49.6 L401.0 55.8 L405.6 62.7 L410.2 70.2 L414.8 78.1 L419.4 86.4 L424.0 94.8 L428.6 103.4 L433.2 112.0 L437.8 120.4 L442.4 128.7 L447.0 136.8 L451.6 144.4 L456.2 151.8 L460.8 158.7 L465.4 165.1 L470.0 171.1&quot; fill=&quot;none&quot; stroke=&quot;#9aa2af&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g text-anchor=&quot;middle&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;125&quot; y=&quot;238&quot;&gt;good at one kind&lt;/text&gt;&lt;text x=&quot;369&quot; y=&quot;238&quot;&gt;good at both&lt;/text&gt;&lt;/g&gt;
+      &lt;circle class=&quot;is-start&quot; data-n=&quot;0&quot; data-score=&quot;14&quot; cx=&quot;217.0&quot; cy=&quot;182.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;2&quot; data-score=&quot;32&quot; cx=&quot;165.6&quot; cy=&quot;141.6&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;3&quot; data-score=&quot;39&quot; cx=&quot;140.6&quot; cy=&quot;126.0&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;6&quot; data-score=&quot;39&quot; cx=&quot;137.9&quot; cy=&quot;125.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;12&quot; data-score=&quot;39&quot; cx=&quot;114.1&quot; cy=&quot;124.5&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;26&quot; data-score=&quot;40&quot; cx=&quot;117.1&quot; cy=&quot;123.8&quot; r=&quot;6&quot;/&gt;
+      &lt;text x=&quot;217.0&quot; y=&quot;204.2&quot; text-anchor=&quot;middle&quot; fill=&quot;#16181d&quot;&gt;start&lt;/text&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;&lt;b&gt;Always the best.&lt;/b&gt; &lt;span&gt;After 30 rewrites it has kept 5 of them. The best scores 40 out of 100.&lt;/span&gt;&lt;/figcaption&gt;
+  &lt;/figure&gt;
+  
+  &lt;figure data-strategy=&quot;gepa&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 246&quot; role=&quot;img&quot; aria-label=&quot;GEPA: after 30 rewrites the best version scores 80 out of 100.&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14&quot;&gt;
+      &lt;path d=&quot;M10.0 200.5 L14.6 198.3 L19.2 195.8 L23.8 193.0 L28.4 190.0 L33.0 186.8 L37.6 183.4 L42.2 179.7 L46.8 175.9 L51.4 171.9 L56.0 167.7 L60.6 163.5 L65.2 159.2 L69.8 154.9 L74.4 150.7 L79.0 146.6 L83.6 142.6 L88.2 138.9 L92.8 135.4 L97.4 132.3 L102.0 129.6 L106.6 127.2 L111.2 125.4 L115.8 124.1 L120.4 123.3 L125.0 123.0 L129.6 123.2 L134.2 124.0 L138.8 125.3 L143.4 127.2 L148.0 129.4 L152.6 132.1 L157.2 135.2 L161.8 138.6 L166.4 142.2 L171.0 146.1 L175.6 150.1 L180.2 154.1 L184.8 158.2 L189.4 162.2 L194.0 166.1 L198.6 169.9 L203.2 173.4 L207.8 176.7 L212.4 179.6 L217.0 182.2 L221.6 184.5 L226.2 186.3 L230.8 187.7 L235.4 188.7 L240.0 189.2 L244.6 189.2 L249.2 188.8 L253.8 186.0 L258.4 181.5 L263.0 176.5 L267.6 171.1 L272.2 165.1 L276.8 158.7 L281.4 151.8 L286.0 144.4 L290.6 136.8 L295.2 128.7 L299.8 120.4 L304.4 112.0 L309.0 103.4 L313.6 94.8 L318.2 86.4 L322.8 78.1 L327.4 70.2 L332.0 62.7 L336.6 55.8 L341.2 49.6 L345.8 44.1 L350.4 39.5 L355.0 35.8 L359.6 33.2 L364.2 31.5 L368.8 31.0 L373.4 31.5 L378.0 33.2 L382.6 35.8 L387.2 39.5 L391.8 44.1 L396.4 49.6 L401.0 55.8 L405.6 62.7 L410.2 70.2 L414.8 78.1 L419.4 86.4 L424.0 94.8 L428.6 103.4 L433.2 112.0 L437.8 120.4 L442.4 128.7 L447.0 136.8 L451.6 144.4 L456.2 151.8 L460.8 158.7 L465.4 165.1 L470.0 171.1&quot; fill=&quot;none&quot; stroke=&quot;#9aa2af&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g text-anchor=&quot;middle&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;125&quot; y=&quot;238&quot;&gt;good at one kind&lt;/text&gt;&lt;text x=&quot;369&quot; y=&quot;238&quot;&gt;good at both&lt;/text&gt;&lt;/g&gt;
+      &lt;circle class=&quot;is-start&quot; data-n=&quot;0&quot; data-score=&quot;14&quot; cx=&quot;217.0&quot; cy=&quot;182.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;2&quot; data-score=&quot;27&quot; cx=&quot;178.6&quot; cy=&quot;152.7&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;3&quot; data-score=&quot;33&quot; cx=&quot;163.7&quot; cy=&quot;140.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;5&quot; data-score=&quot;31&quot; cx=&quot;168.3&quot; cy=&quot;143.8&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;7&quot; data-score=&quot;36&quot; cx=&quot;151.5&quot; cy=&quot;131.4&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;8&quot; data-score=&quot;25&quot; cx=&quot;277.6&quot; cy=&quot;157.5&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;9&quot; data-score=&quot;40&quot; cx=&quot;129.5&quot; cy=&quot;123.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;10&quot; data-score=&quot;67&quot; cx=&quot;332.9&quot; cy=&quot;61.3&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;17&quot; data-score=&quot;40&quot; cx=&quot;122.5&quot; cy=&quot;123.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;19&quot; data-score=&quot;76&quot; cx=&quot;348.5&quot; cy=&quot;41.3&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;29&quot; data-score=&quot;80&quot; cx=&quot;366.6&quot; cy=&quot;31.1&quot; r=&quot;6&quot;/&gt;
+      &lt;text x=&quot;217.0&quot; y=&quot;204.2&quot; text-anchor=&quot;middle&quot; fill=&quot;#16181d&quot;&gt;start&lt;/text&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;&lt;b&gt;GEPA.&lt;/b&gt; &lt;span&gt;After 30 rewrites it has kept 10 of them. The best scores 80 out of 100.&lt;/span&gt;&lt;/figcaption&gt;
+  &lt;/figure&gt;
+  
+&lt;/div&gt;
+&lt;p&gt;In this run, always building on the best version climbs the left hill and gets stuck, because every small change from the top is a step down. GEPA climbs the left hill too. But the starting version is still the best one it has on the second kind of case, so it keeps going back to it, and one of those tries lands on the right hill.&lt;/p&gt;
+
+&lt;p&gt;Each one was run 1,000 times. GEPA&apos;s way reached the higher hill in 810 runs, and always picking the best reached it in 265.&lt;/p&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;The hills are made up and shaped to show this problem, so the counts say nothing about real tasks. GEPA&apos;s own code picks the next version. The rewrites here are random small steps, scored exactly. In real use a model writes them, so they can be bigger and better aimed.&lt;/p&gt;
+
+&lt;h2&gt;Where it can slip&lt;/h2&gt;
+&lt;p&gt;Three tasks is a small test. If the agent does something different each time, a worse rewrite can get through by luck. The validation score should catch many of those. But a good rewrite that has a bad run is thrown away, and nothing checks it again.&lt;/p&gt;
+&lt;p&gt;At the end you get one skill: the version with the best validation average. Keeping several winners is only for the search.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;results&quot;&gt;Next: Results&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (algorithms 1 and 2, section 4), &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/acceptance.py&quot;&gt;the rule for keeping a version&lt;/a&gt; and &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gepa_utils.py&quot;&gt;how a version is picked&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-results&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-results&quot;&gt;
+&lt;h2&gt;Does keeping several winners help?&lt;/h2&gt;
+&lt;p&gt;The paper tested this by changing only how the next version is picked. These are average scores over four benchmarks, using a small model, Qwen3 8B:&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;How the next version is picked&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Score&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;No optimization&lt;/th&gt;&lt;td&gt;48.84&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Always the best average&lt;/th&gt;&lt;td&gt;54.89&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;GEPA&apos;s way&lt;/th&gt;&lt;td&gt;61.28&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h2&gt;Is it better than training the model?&lt;/h2&gt;
+&lt;p&gt;The paper also compares GEPA with GRPO, a kind of reinforcement learning that changes the model itself. GEPA scored higher on five of six benchmarks. It used about 3,900 runs on average, against 24,000 for GRPO. GRPO won on AIME, a set of maths problems, by 38 to 32.&lt;/p&gt;
+
+&lt;h2&gt;Does it work for skills?&lt;/h2&gt;
+&lt;p&gt;GEPA&apos;s authors built &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gskill/README.md&quot;&gt;gskill&lt;/a&gt;, which uses GEPA to write a skill for one code repository. It learned from bug-fixing tasks done by a simple agent with a small model, gpt-5-mini. Then they gave the finished skills to Claude Code, a different agent with different models.&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Claude Code on&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Tasks passed&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Average time&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bleve, Haiku 4.5&lt;/th&gt;&lt;td&gt;79.3% → 98.3%&lt;/td&gt;&lt;td&gt;173s → 142s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bleve, Sonnet 4.5&lt;/th&gt;&lt;td&gt;94.8% → 100%&lt;/td&gt;&lt;td&gt;285s → 169s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jinja, Haiku 4.5&lt;/th&gt;&lt;td&gt;93.9% → 100%&lt;/td&gt;&lt;td&gt;177s → 148s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jinja, Sonnet 4.5&lt;/th&gt;&lt;td&gt;100% → 98.5%&lt;/td&gt;&lt;td&gt;254s → 225s&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;Without the skill → with it. Bleve and Jinja are the two repositories tested. The numbers are from the charts in the authors&apos; post. Its introduction gives slightly different ones for Haiku.&lt;/p&gt;
+&lt;p&gt;So a skill learned with a cheap model can help a stronger one. Where the stronger model was already passing nearly everything, the main gain was time.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;limits&quot;&gt;Next: Limits&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (tables 1 and 3) and &lt;a href=&quot;https://gepa.dev/blog/2026/02/18/automatically-learning-skills-for-coding-agents/&quot;&gt;the authors&apos; post about gskill&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-limits&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-limits&quot;&gt;
+&lt;h2&gt;It learns whatever you score&lt;/h2&gt;
+&lt;p&gt;Go back to the shop, and suppose the only cases were people asking for refunds they shouldn&apos;t get. “Refuse every refund” would get full marks. GEPA would have no reason to look further.&lt;/p&gt;
+&lt;p&gt;The cases have to pull in both directions. A and C are there to catch a skill that says no too often, and B is there to catch one that says yes too often. Writing good cases and useful feedback looks like the hard part to me.&lt;/p&gt;
+
+&lt;h2&gt;What the skill results don&apos;t show&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Small tests.&lt;/b&gt; Each repository had about 60 test tasks, so Jinja&apos;s drop from 100% to 98.5% is about one task. The post doesn&apos;t say how many times each test was repeated.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Same repository.&lt;/b&gt; The skills moved to new tasks, models and agents. They weren&apos;t tried on a different repository.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Simpler tasks.&lt;/b&gt; The bugs were generated by a tool. The authors say the tasks are “on the simpler side”, and that some of the advice suits this kind of bug-fixing more than coding in general.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;Still open&lt;/h2&gt;
+&lt;p&gt;If a new rule fixes three failures you already knew about, which unseen task would show that it&apos;s good advice and not just a patch for those three?&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;thoughts&quot;&gt;Next: Thoughts&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Source: &lt;a href=&quot;https://gepa.dev/blog/2026/02/18/automatically-learning-skills-for-coding-agents/&quot;&gt;the authors&apos; post about gskill&lt;/a&gt;. The refund example is mine.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-thoughts&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-thoughts&quot;&gt;
+&lt;p&gt;Some loosely held thoughts from reading about this. They&apos;re more about benchmarks in general than GEPA, and I could easily change my mind.&lt;/p&gt;
+
+&lt;h2&gt;Isn&apos;t this just training AUC?&lt;/h2&gt;
+&lt;p&gt;I keep coming back to this one. If you improve a skill against a benchmark, the benchmark starts to look like training data. Quoting its score afterwards feels a lot like quoting the AUC on the data you trained on. Roughly, the pieces line up like this:&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Training a model&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Training set&lt;/th&gt;&lt;td&gt;Practice tasks&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Validation set&lt;/th&gt;&lt;td&gt;The tasks that pick the winner&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Test set&lt;/th&gt;&lt;td&gt;Tasks it never touches&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Weights&lt;/th&gt;&lt;td&gt;The text of the skill&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h2&gt;Does holding some back fix it?&lt;/h2&gt;
+&lt;p&gt;Partly, I think. But I&apos;d still be a bit dubious if the held-out set is more of the same synthetic tasks. It shows the skill works on new tasks from the same recipe. It doesn&apos;t show that the recipe looks anything like real use.&lt;/p&gt;
+
+&lt;h2&gt;Maybe the data matters more than the optimizer&lt;/h2&gt;
+&lt;p&gt;The gap that seems huge to me is between how benchmark data gets made and what turns up in real use. Real inputs are messier, the mix of easy and hard cases is different, and both keep changing. I don&apos;t see how a better optimizer closes that gap. It might just get you up the wrong hill faster.&lt;/p&gt;
+
+&lt;h2&gt;Where I run into this&lt;/h2&gt;
+&lt;p&gt;At PostHog I work on &lt;a href=&quot;https://posthog.com/blog/what-is-a-scout&quot;&gt;scouts&lt;/a&gt;. They&apos;re agents that look through a project&apos;s data on a schedule and &lt;a href=&quot;https://posthog.com/docs/self-driving/scouts&quot;&gt;write a report&lt;/a&gt; when they find something worth telling you.&lt;/p&gt;
+&lt;p&gt;We test them offline on made-up projects. Some have a problem to find. In others the right answer is to stay quiet, which is the refund lesson from the Limits tab again: without those, a scout that always files a report would look great.&lt;/p&gt;
+&lt;p&gt;I&apos;d like to try GEPA on the instructions for our general scout. But a made-up project tends to be tidy, with a problem somebody planted. A real one has half-broken tracking, odd event names and several things going on at once. And the offline score asks whether the scout found the planted problem, when what I care about is whether anyone did something with the report.&lt;/p&gt;
+
+&lt;h2&gt;Where I lean for now&lt;/h2&gt;
+&lt;p&gt;I still lean towards online A/B/C tests as the gold standard, judged on real outcomes. Did the thing the agent did turn out to be useful to someone?&lt;/p&gt;
+&lt;p&gt;Benchmarks still seem useful to me. Online tests are slow and need a lot of traffic, so a benchmark could weed out the bad versions first. So I&apos;d probably let GEPA suggest a version to test, and leave picking the winner to the online test.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">GEPA is an open-source tool that improves text by testing it. The text can be a prompt, some code or a skill, which is a file of instructions an agent reads before a kind of task. These are my notes on how it works for skills, as of 31 December 2026.</summary></entry><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/preview/learning-gepa/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
+
+
+&lt;div class=&quot;turn&quot;&gt;
+  &lt;div class=&quot;tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Sections&quot; hidden&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-parts&quot; aria-controls=&quot;panel-parts&quot; data-tab=&quot;parts&quot;&gt;Parts&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-plugins&quot; aria-controls=&quot;panel-plugins&quot; data-tab=&quot;plugins&quot;&gt;Plugins&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-one-turn&quot; aria-controls=&quot;panel-one-turn&quot; data-tab=&quot;one-turn&quot;&gt;Turn&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-stuck&quot; aria-controls=&quot;panel-stuck&quot; data-tab=&quot;stuck&quot;&gt;Stuck&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-compaction&quot; aria-controls=&quot;panel-compaction&quot; data-tab=&quot;compaction&quot;&gt;Compaction&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-built-ins&quot; aria-controls=&quot;panel-built-ins&quot; data-tab=&quot;built-ins&quot;&gt;Built-ins&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-code&quot; aria-controls=&quot;panel-code&quot; data-tab=&quot;code&quot;&gt;Code&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-quiz&quot; aria-controls=&quot;panel-quiz&quot; data-tab=&quot;quiz&quot;&gt;Quiz&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-parts&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-parts&quot;&gt;
+  &lt;figure class=&quot;turn-map&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 412&quot; role=&quot;img&quot; aria-labelledby=&quot;map-title map-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot; fill=&quot;none&quot;&gt;
+      &lt;title id=&quot;map-title&quot;&gt;The parts of DeepSeek Harness a turn passes through&lt;/title&gt;
+      &lt;desc id=&quot;map-desc&quot;&gt;Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model&apos;s messages from it. All five parts are plugins.&lt;/desc&gt;
+      &lt;defs&gt;&lt;marker id=&quot;map-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+      &lt;rect x=&quot;1&quot; y=&quot;62&quot; width=&quot;478&quot; height=&quot;349&quot; rx=&quot;10&quot; fill=&quot;#f3f4f6&quot; stroke=&quot;#d8dce3&quot;/&gt;
+      &lt;text x=&quot;16&quot; y=&quot;87&quot; fill=&quot;#636b78&quot; font-size=&quot;14&quot;&gt;Every box in here is a plugin&lt;/text&gt;
+      &lt;rect x=&quot;165&quot; y=&quot;1&quot; width=&quot;150&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Your message&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;104&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;130&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Agent loop&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;149&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.agentLoop&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;82&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;System prompt&lt;/text&gt;&lt;text x=&quot;82&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.systemPrompt&lt;/text&gt;
+      &lt;rect x=&quot;174&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Model&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.llm&lt;/text&gt;
+      &lt;rect x=&quot;332&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;398&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Tools&lt;/text&gt;&lt;text x=&quot;398&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.tools&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;336&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;362&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#0f5c79&quot;&gt;Session log&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;381&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.sessions&lt;/text&gt;
+      &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M240 37V102&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M82 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M240 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M398 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M161 164V334&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M319 336V166&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;/g&gt;
+      &lt;g fill=&quot;#636b78&quot; font-size=&quot;13&quot;&gt;&lt;text x=&quot;90&quot; y=&quot;197&quot;&gt;prompt&lt;/text&gt;&lt;text x=&quot;248&quot; y=&quot;197&quot;&gt;request&lt;/text&gt;&lt;text x=&quot;406&quot; y=&quot;197&quot;&gt;calls&lt;/text&gt;&lt;text x=&quot;169&quot; y=&quot;313&quot;&gt;appends events&lt;/text&gt;&lt;text x=&quot;327&quot; y=&quot;313&quot;&gt;rebuilds messages&lt;/text&gt;&lt;/g&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop&apos;s events without changing these boxes.&lt;/figcaption&gt;
+  &lt;/figure&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;plugins&quot;&gt;Next: Plugins&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Source: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md&quot;&gt;architecture guide&lt;/a&gt;.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-plugins&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-plugins&quot;&gt;
+  &lt;section class=&quot;turn-after plugs-section&quot;&gt;
+    &lt;h2&gt;What “everything is a plugin” means&lt;/h2&gt;
+    &lt;p&gt;In most apps, plugins get added to a fixed core. Here, the parts that make it an agent are plugins too. The agent loop, the model connection, the tools and the log are all listed in one config file, next to small extras like a session title.&lt;/p&gt;
+
+    &lt;h3&gt;Cordis runs the plugins&lt;/h3&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/cordiverse/cordis&quot;&gt;Cordis&lt;/a&gt; is a separate open source framework, and it knows nothing about AI. It loads the plugins in the config file, connects them, passes events between them and cleans up when one unloads. It&apos;s the one fixed part, underneath everything else.&lt;/p&gt;
+    &lt;ul class=&quot;layers&quot;&gt;
+      &lt;li&gt;&lt;b&gt;Your config&lt;/b&gt; which plugins to load, and their settings&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;Plugins&lt;/b&gt; the loop, model, prompt, tools and log&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;Cordis&lt;/b&gt; only knows about plugins, services and events&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;&lt;code&gt;ctx&lt;/code&gt; is how plugins reach each other&lt;/h3&gt;
+    &lt;p&gt;When Cordis starts a plugin, it hands it an object called &lt;code&gt;ctx&lt;/code&gt;, short for context. Think of it as a shared workbench. Some plugins put services on it under a name, and others pick them up by that name.&lt;/p&gt;
+    &lt;figure class=&quot;iface&quot;&gt;
+      &lt;svg viewBox=&quot;0 0 480 278&quot; role=&quot;img&quot; aria-labelledby=&quot;ctx-title ctx-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14.5&quot; fill=&quot;none&quot;&gt;
+        &lt;title id=&quot;ctx-title&quot;&gt;Plugins sharing services through ctx&lt;/title&gt;
+        &lt;desc id=&quot;ctx-desc&quot;&gt;The session log, model, system prompt and tools plugins each put a service on ctx, named sessions, llm, systemPrompt and tools. The progress-updates plugin uses systemPrompt from ctx. The shell tool uses systemPrompt and tools.&lt;/desc&gt;
+        &lt;defs&gt;&lt;marker id=&quot;ctx-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+        &lt;rect x=&quot;1&quot; y=&quot;80&quot; width=&quot;478&quot; height=&quot;88&quot; rx=&quot;10&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;
+        &lt;text x=&quot;14&quot; y=&quot;104&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;16&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;ctx&lt;/text&gt;
+        &lt;rect x=&quot;12&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;66&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Session log&lt;/text&gt;&lt;path d=&quot;M66 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;12&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;66&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;sessions&lt;/text&gt;
+        &lt;rect x=&quot;128&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;182&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Model&lt;/text&gt;&lt;path d=&quot;M182 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;128&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;182&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;llm&lt;/text&gt;
+        &lt;rect x=&quot;244&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;298&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;System prompt&lt;/text&gt;&lt;path d=&quot;M298 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;244&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;298&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;systemPrompt&lt;/text&gt;
+        &lt;rect x=&quot;360&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;414&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Tools&lt;/text&gt;&lt;path d=&quot;M414 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;360&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;414&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;tools&lt;/text&gt;
+        &lt;text x=&quot;76&quot; y=&quot;66&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;provides&lt;/text&gt;
+        &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M280 156V232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;path d=&quot;M322 156L372 232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;path d=&quot;M424 156V232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;/g&gt;
+        &lt;text x=&quot;272&quot; y=&quot;206&quot; text-anchor=&quot;end&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;uses&lt;/text&gt;
+        &lt;rect x=&quot;150&quot; y=&quot;234&quot; width=&quot;170&quot; height=&quot;42&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;235&quot; y=&quot;260&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;progress-updates&lt;/text&gt;
+        &lt;rect x=&quot;340&quot; y=&quot;234&quot; width=&quot;138&quot; height=&quot;42&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;409&quot; y=&quot;260&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Shell tool&lt;/text&gt;
+      &lt;/svg&gt;
+      &lt;figcaption&gt;The shell tool asks for “whatever provides &lt;code&gt;tools&lt;/code&gt;”, not a particular plugin. That&apos;s why you can swap one out.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+    &lt;p&gt;Cordis also tracks what each plugin registers through &lt;code&gt;ctx&lt;/code&gt;, so it can remove it later. Despite the name, this has nothing to do with the model&apos;s context window. The model never sees &lt;code&gt;ctx&lt;/code&gt;.&lt;/p&gt;
+
+    &lt;h3&gt;The plugin interface&lt;/h3&gt;
+    &lt;p&gt;Big or small, a plugin has the same few parts. Only &lt;code&gt;apply&lt;/code&gt; does any work, and Cordis waits to call it until everything in &lt;code&gt;inject&lt;/code&gt; is ready.&lt;/p&gt;
+    &lt;figure class=&quot;iface&quot;&gt;
+      &lt;svg viewBox=&quot;0 0 480 426&quot; role=&quot;img&quot; aria-labelledby=&quot;iface-title iface-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14.5&quot; fill=&quot;none&quot;&gt;
+        &lt;title id=&quot;iface-title&quot;&gt;The plugin interface&lt;/title&gt;
+        &lt;desc id=&quot;iface-desc&quot;&gt;A plugin has a name, a list of services it needs, its settings, and an apply function. Settings come from the config file and services come from other plugins. Once they are ready, Cordis calls apply, which can add something to a service, listen for events, or provide a new service.&lt;/desc&gt;
+        &lt;defs&gt;&lt;marker id=&quot;iface-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+        &lt;rect x=&quot;84&quot; y=&quot;1&quot; width=&quot;140&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;154&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Config file&lt;/text&gt;
+        &lt;rect x=&quot;256&quot; y=&quot;1&quot; width=&quot;140&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;326&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Other plugins&lt;/text&gt;
+        &lt;text x=&quot;146&quot; y=&quot;62&quot; text-anchor=&quot;end&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;settings&lt;/text&gt;&lt;text x=&quot;334&quot; y=&quot;62&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;services&lt;/text&gt;
+        &lt;rect x=&quot;84&quot; y=&quot;78&quot; width=&quot;312&quot; height=&quot;172&quot; rx=&quot;10&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;
+        &lt;text x=&quot;106&quot; y=&quot;106&quot; font-weight=&quot;600&quot; font-size=&quot;16&quot; fill=&quot;#0f5c79&quot;&gt;A plugin&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;138&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;name&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;138&quot; fill=&quot;#16181d&quot;&gt;what it is called&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;168&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;inject&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;168&quot; fill=&quot;#16181d&quot;&gt;the services it needs&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;198&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;Config&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;198&quot; fill=&quot;#16181d&quot;&gt;the settings it accepts&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;228&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;apply(ctx)&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;228&quot; fill=&quot;#16181d&quot;&gt;what it does&lt;/text&gt;
+        &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M154 37V76&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M326 37V76&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M240 250V282M75 282H405&quot;/&gt;&lt;path d=&quot;M75 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M240 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M405 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;/g&gt;
+        &lt;text x=&quot;250&quot; y=&quot;271&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;can do any of these&lt;/text&gt;
+        &lt;rect x=&quot;1&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;75&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Add&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;a tool, or part&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;of the prompt&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.tools.register&lt;/text&gt;
+        &lt;rect x=&quot;166&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Listen&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;for a step or a&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;tool call&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.on&lt;/text&gt;
+        &lt;rect x=&quot;331&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;405&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Provide&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;a service others&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;can use&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.agentLoop&lt;/text&gt;
+      &lt;/svg&gt;
+      &lt;figcaption&gt;Whatever a plugin adds this way is removed when it unloads. Larger plugins, like the agent loop, are written as a class, but they declare the same things.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;Example: add to the prompt&lt;/h3&gt;
+    &lt;p&gt;This is a whole plugin. It asks the model to keep you posted while it works.&lt;/p&gt;
+    &lt;dl class=&quot;anatomy&quot;&gt;
+      &lt;div&gt;&lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const name = &apos;progress-updates&apos;&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Needs&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const inject = [&apos;systemPrompt&apos;]&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Does&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export function apply(ctx) {
+  ctx.systemPrompt.section({
+    name: &apos;behavior:progress-updates&apos;,
+    order: …,
+    text: &quot;Send the user a 1–2…&quot;,
+  })
+}&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;figure class=&quot;effect&quot;&gt;
+      &lt;div class=&quot;effect-card&quot;&gt;
+        &lt;b&gt;System prompt&lt;/b&gt;
+        &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;who the agent is&lt;/small&gt;&lt;i style=&quot;width:92%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:70%&quot;&gt;&lt;/i&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-new&quot;&gt;&lt;small&gt;added by progress-updates&lt;/small&gt;Send the user a 1–2 sentence update before starting and at natural checkpoints so they can follow along. Say what you just found or finished, and what you&apos;re doing next.&lt;/p&gt;
+        &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;sections from other plugins&lt;/small&gt;&lt;i style=&quot;width:85%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:96%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:60%&quot;&gt;&lt;/i&gt;&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;What the model reads. Unload the plugin and the blue part goes.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;Example: listen for events&lt;/h3&gt;
+    &lt;p&gt;This one needs no services. It watches tool calls go by and speaks up when the model repeats itself.&lt;/p&gt;
+    &lt;dl class=&quot;anatomy&quot;&gt;
+      &lt;div&gt;&lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const name = &apos;repeat-tool-reminder&apos;&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Settings&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;thresholds: [3, 5, 8]&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Does&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export function apply(ctx, config) {
+  // count the call, maybe remind
+  ctx.on(&apos;tools/post-execute&apos;, …)
+  // new message from you: reset
+  ctx.on(&apos;agent/pre-step&apos;, …)
+}&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;figure class=&quot;effect&quot;&gt;
+      &lt;div class=&quot;effect-card&quot;&gt;
+        &lt;b&gt;Conversation&lt;/b&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 1&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 2&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 3&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-new&quot;&gt;&lt;small&gt;added by repeat-tool-reminder&lt;/small&gt;You are repeating the exact same tool call with identical arguments…&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;The loop and the search tool don&apos;t know the plugin exists. You can try it in the Stuck tab.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;How plugins depend on each other&lt;/h3&gt;
+    &lt;p&gt;If something a plugin needs goes away, Cordis unloads that plugin and starts it again when the service comes back.&lt;/p&gt;
+    &lt;div class=&quot;plugs&quot; id=&quot;plugs&quot;&gt;
+      &lt;p class=&quot;plugs-hint&quot; hidden&gt;Switch some off. Try the model connection first, then the shell tool.&lt;/p&gt;
+      &lt;p class=&quot;plugs-result&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;ul&gt;
+        &lt;li data-plugin=&quot;session&quot; data-provides=&quot;sessions&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Session log&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;sessions&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;llm&quot; data-provides=&quot;llm&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Model connection&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;llm&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;system-prompt&quot; data-provides=&quot;systemPrompt&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; System prompt&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;systemPrompt&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;tools&quot; data-provides=&quot;tools&quot; data-needs=&quot;systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Tool registry&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;tools&lt;/code&gt;, needs &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;agent-loop&quot; data-provides=&quot;agentLoop&quot; data-needs=&quot;sessions llm tools systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Agent loop&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;agentLoop&lt;/code&gt;, needs &lt;code&gt;sessions&lt;/code&gt;, &lt;code&gt;llm&lt;/code&gt;, &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;tool-bash&quot; data-provides=&quot;&quot; data-needs=&quot;tools systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Shell tool&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;needs &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;repeat-tool-reminder&quot; data-provides=&quot;&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Loop reminder&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;p&gt;So you can change or replace any part from config, even the loop. The catch is that the code alone doesn&apos;t tell you what an agent does. You also need to know which plugins are loaded.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;one-turn&quot;&gt;Next: Turn&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts&quot;&gt;progress-updates&lt;/a&gt;, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;repeat-tool-reminder&lt;/a&gt;, and the Cordis &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-primer.md&quot;&gt;primer&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts&quot;&gt;source&lt;/a&gt;. Example code is shortened, and the switches leave out some smaller services these plugins also need.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-one-turn&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-one-turn&quot;&gt;
+  &lt;p class=&quot;turn-intro&quot;&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
+  &lt;p class=&quot;turn-intro&quot;&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
+
+  &lt;div class=&quot;turn-body&quot; id=&quot;turn&quot;&gt;
+    &lt;div class=&quot;turn-main&quot;&gt;
+      &lt;div class=&quot;turn-controls&quot; hidden&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+        &lt;span class=&quot;turn-count&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;0&quot; data-to=&quot;0&quot;&gt;
+        &lt;h2&gt;Your message goes in the inbox&lt;/h2&gt;
+        &lt;p&gt;Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.&lt;/p&gt;
+        &lt;p&gt;Queued work wakes the driver, the code that runs the loop.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;1&quot; data-to=&quot;2&quot;&gt;
+        &lt;h2&gt;A turn opens and claims it&lt;/h2&gt;
+        &lt;p&gt;The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.&lt;/p&gt;
+        &lt;p&gt;The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;3&quot; data-to=&quot;3&quot;&gt;
+        &lt;h2&gt;Plugins get a say before the step starts&lt;/h2&gt;
+        &lt;p&gt;The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it&apos;s accepted, so step 1 starts.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/pre-step&lt;/code&gt;. Context compaction uses this to shrink a long history before the model sees it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;4&quot; data-to=&quot;9&quot;&gt;
+        &lt;h2&gt;Everything the model will see is logged&lt;/h2&gt;
+        &lt;p&gt;The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model&apos;s view.&lt;/p&gt;
+        &lt;p&gt;The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.&lt;/p&gt;
+        &lt;p&gt;The session title comes from a separate plugin. It shares the log, but the model never sees it.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request&lt;/code&gt;, to adjust request settings such as the output limit.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;10&quot; data-to=&quot;10&quot;&gt;
+        &lt;h2&gt;The model asks for a tool&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.&lt;/p&gt;
+        &lt;p&gt;The reply streams to the UI live, but those live updates aren&apos;t logged one by one. Once the reply settles, it&apos;s logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run &lt;code&gt;cat note.txt&lt;/code&gt;.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request-finish&lt;/code&gt;, to keep the reply or retry the request within the same step.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;11&quot; data-to=&quot;12&quot;&gt;
+        &lt;h2&gt;The tool runs&lt;/h2&gt;
+        &lt;p&gt;The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn&apos;t left with a question and no answer.&lt;/p&gt;
+        &lt;p&gt;Only the result joins the model&apos;s view. The call is already there, inside the model&apos;s reply.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;tools/pre-execute&lt;/code&gt; to allow, deny or ask you, &lt;code&gt;tools/execute&lt;/code&gt; to wrap the call with something like a timeout, and &lt;code&gt;tools/post-execute&lt;/code&gt; to change the result or add a message after it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;13&quot; data-to=&quot;14&quot;&gt;
+        &lt;h2&gt;The loop goes round again&lt;/h2&gt;
+        &lt;p&gt;Step 1 ends. The model hasn&apos;t seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.&lt;/p&gt;
+        &lt;p&gt;There&apos;s no new message from you this time. The prompt, model and tools haven&apos;t changed, so they aren&apos;t logged again either.&lt;/p&gt;
+        &lt;p&gt;This is also where a message you sent mid-turn could join, if you sent it to steer the current work.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;15&quot; data-to=&quot;16&quot;&gt;
+        &lt;h2&gt;The model answers&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log again. Now five go in: the original three, the model&apos;s own tool request, and the result.&lt;/p&gt;
+        &lt;p&gt;This reply asks for no tools, so nothing more is owed.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;17&quot; data-to=&quot;17&quot;&gt;
+        &lt;h2&gt;The turn closes&lt;/h2&gt;
+        &lt;p&gt;Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason &lt;code&gt;completed&lt;/code&gt;. The agent goes idle and checks its inbox.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/turn-stopping&lt;/code&gt;.&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;turn-log&quot; aria-label=&quot;Session log&quot;&gt;
+      &lt;div class=&quot;turn-log-head&quot;&gt;
+        &lt;h2&gt;Session log&lt;/h2&gt;
+        &lt;label hidden&gt;&lt;input type=&quot;checkbox&quot; id=&quot;model-view&quot;&gt; Only what the model sees&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;ol start=&quot;0&quot;&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;+ “Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/start&lt;/code&gt; &lt;span&gt;turn 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;− 1 message&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;system/message&lt;/code&gt; &lt;span&gt;“You are a helpful software engineer…”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;“Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;Working directory, from the harness&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/header&lt;/code&gt; &lt;span&gt;model, settings, two tools&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/context&lt;/code&gt; &lt;span&gt;1,000,000-token window&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;session/title&lt;/code&gt; &lt;span&gt;from a title plugin&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;tool call: bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;tool/call&lt;/code&gt; &lt;span&gt;bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;tool/result&lt;/code&gt; &lt;span&gt;“Reef survey / Area: south”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;“The survey notes are ready.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/end&lt;/code&gt; &lt;span&gt;completed&lt;/span&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;p class=&quot;turn-key&quot;&gt;Blue events are in the model&apos;s view.&lt;/p&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;stuck&quot;&gt;Next: Stuck&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; from the project&apos;s tests, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s code&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;. The model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, but the order and event names are unchanged.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-stuck&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-stuck&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;When the model gets stuck&lt;/h2&gt;
+    &lt;p&gt;The turn in the step-through went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;div class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
+    &lt;h3&gt;You be the model&lt;/h3&gt;
+    &lt;p&gt;Make some tool calls. Try the first one three times.&lt;/p&gt;
+    &lt;div class=&quot;nudge-body&quot;&gt;
+      &lt;div class=&quot;nudge-controls&quot;&gt;
+        &lt;div class=&quot;nudge-buttons&quot;&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeout&quot;}&apos;&gt;grep &quot;timeout&quot;&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeouts&quot;}&apos;&gt;grep &quot;timeouts&quot;&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;todo_write&quot; data-args=&apos;{&quot;todos&quot;:[&quot;Find the timeout&quot;]}&apos;&gt;todo_write&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-tool=&quot;job_output&quot; data-args=&apos;{&quot;job_id&quot;:&quot;job-1&quot;}&apos;&gt;job_output&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-user&gt;New user message&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;nudge-state&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+        &lt;p class=&quot;nudge-presets&quot;&gt;Or play a run:
+          &lt;button type=&quot;button&quot; data-play=&quot;stuck&quot;&gt;a stuck agent&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-play=&quot;todos&quot;&gt;a loop with to-do updates in between&lt;/button&gt;
+          &lt;button type=&quot;button&quot; data-play=&quot;near&quot;&gt;two calls taking turns&lt;/button&gt;
+        &lt;/p&gt;
+        &lt;button type=&quot;button&quot; class=&quot;nudge-clear&quot; data-clear&gt;Clear&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;nudge-log&quot; tabindex=&quot;0&quot; role=&quot;log&quot; aria-label=&quot;Conversation&quot;&gt;
+        &lt;p class=&quot;nudge-empty&quot;&gt;Your calls will appear here.&lt;/p&gt;
+        &lt;ol&gt;&lt;/ol&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h3&gt;The rules&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Same tool, same arguments.&lt;/strong&gt; That&apos;s a repeat. The order of the arguments doesn&apos;t matter, but any other difference starts the count again.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Reminders come at 3, 5 and 8.&lt;/strong&gt; The first is general. The later ones name the tool, the count and the arguments.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Some tools don&apos;t count.&lt;/strong&gt; Updating a to-do list between two identical searches doesn&apos;t hide the loop.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Some things reset the count.&lt;/strong&gt; A new message from you does. So does successfully reading a background job, because something may have changed.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;Denied calls count.&lt;/strong&gt; A model that keeps asking for something it isn&apos;t allowed to do is also stuck.&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;How it hooks in&lt;/h3&gt;
+    &lt;p&gt;It uses two of the hooks from the walkthrough. At &lt;code&gt;agent/pre-step&lt;/code&gt; it clears the count if you&apos;ve sent a message. At &lt;code&gt;tools/post-execute&lt;/code&gt; it updates the count and may attach a reminder:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/post-execute&apos;, async (exec, result, next) =&amp;gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;Calling &lt;code&gt;next()&lt;/code&gt; lets every other plugin have its say, and the tool&apos;s own result stays as it was. The loop logs the reminder as a &lt;code&gt;user/message&lt;/code&gt;, labeled as coming from this plugin, so the model sees it on its next request. The count isn&apos;t logged, so resuming a saved session starts again from zero.&lt;/p&gt;
+
+    &lt;h3&gt;Does it help?&lt;/h3&gt;
+    &lt;p&gt;The plugin&apos;s README doesn&apos;t say how often a reminder gets a model unstuck. To find out, I&apos;d run the same tasks with the plugin on and off and compare how many get finished and how many repeated calls they make. I&apos;d include tasks where repeating a call is the right thing to do.&lt;/p&gt;
+    &lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;compaction&quot;&gt;Next: Compaction&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;code&lt;/a&gt;, lightly trimmed here, and its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-compaction&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-compaction&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;What happens when the context fills up&lt;/h2&gt;
+    &lt;p&gt;A model can only read so much at once. Before that limit, the harness swaps the old conversation for a summary and carries on. This is compaction, and of course it&apos;s a plugin.&lt;/p&gt;
+
+    &lt;div class=&quot;fill&quot; id=&quot;fill&quot; hidden&gt;
+      &lt;div class=&quot;fill-buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;work&quot;&gt;Do more work&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;compact&quot;&gt;/compact&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;reset&quot;&gt;Start again&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;fill-status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;p class=&quot;fill-label&quot;&gt;&lt;b&gt;What the model gets&lt;/b&gt; &lt;span data-size=&quot;model&quot;&gt;&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;fill-bar fill-model&quot;&gt;&lt;div class=&quot;fill-parts&quot;&gt;&lt;/div&gt;&lt;i class=&quot;fill-limit&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+      &lt;p class=&quot;fill-label&quot;&gt;&lt;b&gt;What the session log holds&lt;/b&gt; &lt;span data-size=&quot;log&quot;&gt;&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;fill-bar fill-log&quot;&gt;&lt;div class=&quot;fill-parts&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;ul class=&quot;fill-key&quot;&gt;
+        &lt;li class=&quot;is-fixed&quot;&gt;system prompt and tools&lt;/li&gt;
+        &lt;li class=&quot;is-history&quot;&gt;conversation&lt;/li&gt;
+        &lt;li class=&quot;is-checkpoint&quot;&gt;checkpoint&lt;/li&gt;
+        &lt;li class=&quot;is-limit&quot;&gt;when it compacts&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;p&gt;Nothing is deleted. The log keeps every message, and compaction only changes which parts the model gets.&lt;/p&gt;
+
+    &lt;h3&gt;When it starts&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Before a step, when space runs low.&lt;/strong&gt; By default that&apos;s when a tenth of the window is left, or 32,768 tokens if that&apos;s more.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When the provider says the request is too long.&lt;/strong&gt; It compacts, then retries once.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When you switch to a model with a smaller window&lt;/strong&gt; and the conversation won&apos;t fit.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When you type &lt;code&gt;/compact&lt;/code&gt;.&lt;/strong&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;What replaces the conversation&lt;/h3&gt;
+    &lt;p&gt;One message, called a checkpoint. It has two parts:&lt;/p&gt;
+    &lt;div class=&quot;effect-card checkpoint&quot;&gt;
+      &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;stays as it was&lt;/small&gt;System prompt&lt;/p&gt;
+      &lt;div class=&quot;checkpoint-new&quot;&gt;
+        &lt;b&gt;Checkpoint&lt;/b&gt;
+        &lt;p&gt;&lt;small&gt;summary, written by the model&lt;/small&gt;What&apos;s done, what was decided, what&apos;s left to do.&lt;/p&gt;
+        &lt;p&gt;&lt;small&gt;newest messages, copied as text&lt;/small&gt;Up to 32,768 tokens, with the middle cut out of long tool results.&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;stays as it was&lt;/small&gt;Anything the model hasn&apos;t answered yet&lt;/p&gt;
+    &lt;/div&gt;
+
+    &lt;h3&gt;How it asks for the summary&lt;/h3&gt;
+    &lt;p&gt;It sends the conversation as it stands, with this added at the end:&lt;/p&gt;
+    &lt;blockquote class=&quot;prompt&quot;&gt;&lt;p&gt;You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.&lt;/p&gt;&lt;p&gt;Include:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Current progress and key decisions made&lt;/li&gt;&lt;li&gt;Important context, constraints, or user preferences&lt;/li&gt;&lt;li&gt;What remains to be done (clear next steps)&lt;/li&gt;&lt;li&gt;Any critical data, examples, or references needed to continue&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Be concise, structured, and focused on helping the next LLM seamlessly continue the work.&lt;/p&gt;&lt;/blockquote&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87&quot;&gt;summarizer.ts, lines 69–87&lt;/a&gt;&lt;/p&gt;
+    &lt;p&gt;Putting it at the end is deliberate. The start of the request matches the last one, so the provider can reuse its cache and only the new part costs full price.&lt;/p&gt;
+
+    &lt;h3&gt;Can it look things up later?&lt;/h3&gt;
+    &lt;p&gt;Not by default. The full log is still there, but the checkpoint doesn&apos;t mention it and the standard setup has no tool for reading it.&lt;/p&gt;
+    &lt;p&gt;An experimental plugin called &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/session-search/README.md&quot;&gt;Session search&lt;/a&gt; adds that. It&apos;s off by default. Two of its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/tool-session-query/README.md&quot;&gt;five tools&lt;/a&gt; help here:&lt;/p&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;code&gt;session_event_search&lt;/code&gt; searches inside a session, including the current one.&lt;/li&gt;
+      &lt;li&gt;&lt;code&gt;session_event_read&lt;/code&gt; returns one full event.&lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p&gt;The cost is extra instructions and five tool descriptions in every request. The model also has to realize that something is missing before it goes looking.&lt;/p&gt;
+
+    &lt;h3&gt;What can go wrong&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Details get lost.&lt;/strong&gt; If the summary leaves something out, the model no longer knows it, even though it&apos;s still in the log.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;The summary fails.&lt;/strong&gt; The turn carries on without it. After three failures in a row, it stops trying automatically.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;The conversation is too long to summarize.&lt;/strong&gt; It first shortens long tool results, then leaves out the oldest messages.&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;built-ins&quot;&gt;Next: Built-ins&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the compaction plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/README.md&quot;&gt;README&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/index.ts&quot;&gt;code&lt;/a&gt;. The demo uses its default trigger with a 1,000,000-token window. The sizes of the messages and the summary are made up.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-built-ins&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-built-ins&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;What ships with it&lt;/h2&gt;
+    
+    &lt;p&gt;The default config lists 109 plugins. The web app and other modes add more on top. Open a group to see what each one does.&lt;/p&gt;
+    &lt;div class=&quot;built-ins&quot;&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Core &lt;span&gt;8&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;agent-loop&lt;/dt&gt;&lt;dd&gt;Runs turns and steps&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent&lt;/dt&gt;&lt;dd&gt;Keeps track of running agents and defines the events they emit&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-default-model&lt;/dt&gt;&lt;dd&gt;Picks the model new agents start with&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;system-prompt&lt;/dt&gt;&lt;dd&gt;Assembles the system prompt from sections&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session&lt;/dt&gt;&lt;dd&gt;Holds the session log&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tools&lt;/dt&gt;&lt;dd&gt;Registers tools and runs tool calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-registry-native&lt;/dt&gt;&lt;dd&gt;Offers tools to the model as normal function calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-registry-ptc &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets the model call tools by writing a program instead&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Models &lt;span&gt;12&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;llm&lt;/dt&gt;&lt;dd&gt;The common way to call any model&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-deepseek&lt;/dt&gt;&lt;dd&gt;Connects to DeepSeek with an API key&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-deepseek-account&lt;/dt&gt;&lt;dd&gt;Connects to DeepSeek with your account&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-pi-ai&lt;/dt&gt;&lt;dd&gt;Connects to many other providers&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-retry&lt;/dt&gt;&lt;dd&gt;Retries failed model requests&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;token-meter&lt;/dt&gt;&lt;dd&gt;Measures how full the context is&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model&lt;/dt&gt;&lt;dd&gt;Sets a second model for side jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-session-title&lt;/dt&gt;&lt;dd&gt;Model choice for naming sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-timeline-report&lt;/dt&gt;&lt;dd&gt;Model choice for timeline reports&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-translation&lt;/dt&gt;&lt;dd&gt;Model choice for translation&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-auto-review&lt;/dt&gt;&lt;dd&gt;Model choice for auto review&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-llm-api-extensions&lt;/dt&gt;&lt;dd&gt;Lets plugins add extra fields to DeepSeek requests&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Sign-in &lt;span&gt;4&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;authorization&lt;/dt&gt;&lt;dd&gt;Runs sign-in flows that need a person&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-account&lt;/dt&gt;&lt;dd&gt;Signs you in to DeepSeek through the browser&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-auth&lt;/dt&gt;&lt;dd&gt;Chooses between your API key and your account&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;credentials&lt;/dt&gt;&lt;dd&gt;Stores keys on your machine&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Files and shell &lt;span&gt;13&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;tool-fs&lt;/dt&gt;&lt;dd&gt;Tools to read, write and edit files, and view images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-fs-search&lt;/dt&gt;&lt;dd&gt;Tools to find files and search inside them&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;fs-sandbox&lt;/dt&gt;&lt;dd&gt;Keeps file changes inside the workspace&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;fs-observation-policy &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Makes the model read a file before changing it&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-bash&lt;/dt&gt;&lt;dd&gt;The Bash tool, on Mac and Linux&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-pwsh&lt;/dt&gt;&lt;dd&gt;The PowerShell tool, on Windows&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;bash-sandbox&lt;/dt&gt;&lt;dd&gt;Runs Bash commands in the sandbox&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;pwsh-sandbox&lt;/dt&gt;&lt;dd&gt;Runs PowerShell commands in the sandbox&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;shell-env&lt;/dt&gt;&lt;dd&gt;Sets the environment variables shell commands get&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subprocess&lt;/dt&gt;&lt;dd&gt;Starts and manages processes&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;jobs&lt;/dt&gt;&lt;dd&gt;Keeps track of background jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-jobs&lt;/dt&gt;&lt;dd&gt;Tools to check on and stop background jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;ptc-runtime&lt;/dt&gt;&lt;dd&gt;Runs TypeScript programs&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Web and MCP &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;web&lt;/dt&gt;&lt;dd&gt;The common way to search and fetch&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-web&lt;/dt&gt;&lt;dd&gt;The web search and fetch tools&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-search-deepseek&lt;/dt&gt;&lt;dd&gt;Search through DeepSeek&apos;s Messages API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-deepseek-api&lt;/dt&gt;&lt;dd&gt;DeepSeek&apos;s own search and fetch APIs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-fetch-http&lt;/dt&gt;&lt;dd&gt;Fetches pages directly&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;mcp-resources&lt;/dt&gt;&lt;dd&gt;Finds and reads resources from MCP servers&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Guardrails &lt;span&gt;7&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;sandbox&lt;/dt&gt;&lt;dd&gt;Confines processes, using what each operating system offers&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;sandbox-policy&lt;/dt&gt;&lt;dd&gt;Decides what each call may touch&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;approval&lt;/dt&gt;&lt;dd&gt;Asks for one-off approval&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;permission&lt;/dt&gt;&lt;dd&gt;Presets that combine sandbox and approval settings&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;timeout-policy&lt;/dt&gt;&lt;dd&gt;Sets a time limit on tool calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;repeat-tool-reminder&lt;/dt&gt;&lt;dd&gt;Points out repeated identical calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;remote-access&lt;/dt&gt;&lt;dd&gt;Limits what other people connected to your session can do&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Planning &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;tool-todo&lt;/dt&gt;&lt;dd&gt;The to-do list tool&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;plan-mode&lt;/dt&gt;&lt;dd&gt;Plan first, then get your review before acting&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;goal&lt;/dt&gt;&lt;dd&gt;Remembers one goal for a session&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;goal-round-driver&lt;/dt&gt;&lt;dd&gt;Keeps working on the goal while the agent is idle&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-goal&lt;/dt&gt;&lt;dd&gt;The /goal command&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-goal&lt;/dt&gt;&lt;dd&gt;Tools for the model to read and update the goal&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Subagents &lt;span&gt;8&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;subagent&lt;/dt&gt;&lt;dd&gt;The common way to hand work to another agent&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subagent-spawn-in-process&lt;/dt&gt;&lt;dd&gt;Starts a subagent with a fresh history&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subagent-fork-in-process&lt;/dt&gt;&lt;dd&gt;Starts a subagent that inherits the history so far&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent&lt;/dt&gt;&lt;dd&gt;The tool for handing work to a subagent&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent-fork&lt;/dt&gt;&lt;dd&gt;The same tool, for forked subagents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent-control&lt;/dt&gt;&lt;dd&gt;Tools to message, interrupt and wait for subagents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-team&lt;/dt&gt;&lt;dd&gt;A shared task board for a team of agents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-agent-team&lt;/dt&gt;&lt;dd&gt;Tools for using the task board&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Saving context &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;compaction-basic&lt;/dt&gt;&lt;dd&gt;Summarizes older history as the context fills up&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-compact&lt;/dt&gt;&lt;dd&gt;The /compact command&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-result-pruner&lt;/dt&gt;&lt;dd&gt;Shortens oversized tool results&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;image-offload&lt;/dt&gt;&lt;dd&gt;Handles requests rejected for too many images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;spill-policy&lt;/dt&gt;&lt;dd&gt;Moves long tool results into files&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;spill-local&lt;/dt&gt;&lt;dd&gt;Saves those files on your machine&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Instructions and skills &lt;span&gt;9&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;agent-instructions&lt;/dt&gt;&lt;dd&gt;Loads AGENTS.md and CLAUDE.md&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;skill&lt;/dt&gt;&lt;dd&gt;Combines skills from every source&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;skill-filesystem&lt;/dt&gt;&lt;dd&gt;Finds skills on your machine&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-skill&lt;/dt&gt;&lt;dd&gt;Shows the model its skills and loads them&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;upstream-skills&lt;/dt&gt;&lt;dd&gt;Downloads skills that app vendors publish on GitHub&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;cli-account&lt;/dt&gt;&lt;dd&gt;Connects vendors&apos; command-line apps and their accounts&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;working-directory&lt;/dt&gt;&lt;dd&gt;Changes a session&apos;s folder&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;working-directory-context&lt;/dt&gt;&lt;dd&gt;Tells the model which folder it&apos;s in&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-environment&lt;/dt&gt;&lt;dd&gt;Tracks the other folders a session can use&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Talking to you &lt;span&gt;3&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;user-questions&lt;/dt&gt;&lt;dd&gt;Passes questions to you and answers back&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;commands&lt;/dt&gt;&lt;dd&gt;Registers slash commands&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-feedback&lt;/dt&gt;&lt;dd&gt;The /feedback command&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Saved sessions &lt;span&gt;13&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;session-persistence-jsonl&lt;/dt&gt;&lt;dd&gt;Saves each session log to disk&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-data-persisted&lt;/dt&gt;&lt;dd&gt;Opens, creates and forks saved sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-checkpoint-policy&lt;/dt&gt;&lt;dd&gt;Saves at key moments so a crash loses nothing important&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-projection&lt;/dt&gt;&lt;dd&gt;Works out current state, such as to-dos, from the log&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-projection-cache&lt;/dt&gt;&lt;dd&gt;Caches that state so sessions open faster&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-query-sqlite&lt;/dt&gt;&lt;dd&gt;Full-text search over past sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-search-sqlite&lt;/dt&gt;&lt;dd&gt;Search for matching text in past sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-title&lt;/dt&gt;&lt;dd&gt;Stores session titles&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-title-llm&lt;/dt&gt;&lt;dd&gt;Asks a model to name the session&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;attachment-local&lt;/dt&gt;&lt;dd&gt;Stores attached images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage&lt;/dt&gt;&lt;dd&gt;The common way to store other data&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage-json&lt;/dt&gt;&lt;dd&gt;Stores it as JSON files&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage-domain&lt;/dt&gt;&lt;dd&gt;Checks stored data and announces changes&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Reporting &lt;span&gt;4&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;session-log-deepseek&lt;/dt&gt;&lt;dd&gt;Sends the session log along with requests to DeepSeek&apos;s official API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;plugin-package-inventory-deepseek&lt;/dt&gt;&lt;dd&gt;Sends the list of active plugins with those requests&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-telemetry-otel&lt;/dt&gt;&lt;dd&gt;Sends the session log when you submit feedback&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;otel&lt;/dt&gt;&lt;dd&gt;The shared connection that telemetry uses&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;App plumbing &lt;span&gt;10&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;plugin-manager&lt;/dt&gt;&lt;dd&gt;Installs and enables plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-plugin-manager &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets an agent manage plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;config-editor&lt;/dt&gt;&lt;dd&gt;Saves and applies config changes&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;settings&lt;/dt&gt;&lt;dd&gt;Shows plugin settings as forms&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;hmr&lt;/dt&gt;&lt;dd&gt;Reloads plugins and config when files change&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;timer&lt;/dt&gt;&lt;dd&gt;Timers for other plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert&lt;/dt&gt;&lt;dd&gt;Stores type information for the app&apos;s API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert-loader&lt;/dt&gt;&lt;dd&gt;Loads that information from each plugin&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert-gateway&lt;/dt&gt;&lt;dd&gt;Carries calls between the UI and the harness&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-preset-registry &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Sets up agents from presets&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+    &lt;/div&gt;
+    &lt;p&gt;One to know about is &lt;code&gt;session-log-deepseek&lt;/code&gt;. It&apos;s on by default, and it sends your session log along with requests to DeepSeek&apos;s official API. Set &lt;code&gt;enabled: false&lt;/code&gt; on it to stop that.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;code&quot;&gt;Next: Code&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt; and each plugin&apos;s README, with descriptions shortened by me.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-code&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-code&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;Code worth reading&lt;/h2&gt;
+    &lt;p&gt;Three short pieces that explain a lot, then more places to look. I&apos;ve trimmed the code, so follow the links for the real thing.&lt;/p&gt;
+
+    &lt;h3&gt;The whole agent loop&lt;/h3&gt;
+    &lt;p&gt;Take away the error handling, and an agent is a &lt;code&gt;while&lt;/code&gt; loop. This is the Turn tab as code.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;async turn() {
+  append(&apos;turn/start&apos;)
+  while (true) {
+    // plugins can change or reject the step
+    const decision = await preStep()
+    if (decision.kind === &apos;reject&apos;) break
+
+    // nothing left to do
+    if (turnEnds &amp;amp;&amp;amp; !decision.messages.length) break
+
+    append(&apos;step/start&apos;)
+    // call the model, run any tools it asks for
+    turnEnds = await step(decision)
+    append(&apos;step/end&apos;)
+
+    // last chance for a plugin to add work
+    if (turnEnds) await serial(&apos;agent/turn-stopping&apos;)
+    if (turnEnds &amp;amp;&amp;amp; !inbox.nextStep.length) break
+  }
+  append(&apos;turn/end&apos;)
+}&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts#L320-L426&quot;&gt;agent.ts, lines 320–426&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;What the model gets to see&lt;/h3&gt;
+    &lt;p&gt;Each log event either becomes a message or it doesn&apos;t. This &lt;code&gt;switch&lt;/code&gt; decides.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;switch (event.type) {
+  case &apos;user/message&apos;:
+    return event.data
+  case &apos;system/message&apos;:
+  case &apos;developer/message&apos;:
+  case &apos;assistant/message&apos;:
+    if (!event.data.message.content.length) return null
+    return event.data.message
+  case &apos;tool/result&apos;:
+    return event.data.message
+  default:
+    return null  // the model never sees it
+}&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/surface.ts#L120-L152&quot;&gt;surface.ts, lines 120–152&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;A plugin wrapped around a tool&lt;/h3&gt;
+    &lt;p&gt;Everything before &lt;code&gt;next()&lt;/code&gt; happens before the tool runs, and everything after it happens once the tool is done. This is most of the plugin that stops slow tools.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/execute&apos;, async (exec, next) =&amp;gt; {
+  const timeoutMs = exec.definition?.timeoutMs
+  if (timeoutMs === undefined) return next()
+
+  using d = deadline(exec.signal, timeoutMs, …)
+  exec.signal = d.signal
+  const result = await next()  // the tool runs here
+  if (timeoutOf(d.signal, …) !== undefined)
+    return toolTimeoutResult(timeoutMs)
+  return result
+})&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/timeout-policy/src/index.ts#L55-L81&quot;&gt;index.ts, lines 55–81&lt;/a&gt; · how &lt;code&gt;next()&lt;/code&gt; works: &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/events.ts#L290-L307&quot;&gt;events.ts, lines 290–307&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;More to explore&lt;/h3&gt;
+    &lt;ul class=&quot;explore&quot;&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts&quot;&gt;A tiny plugin&lt;/a&gt; &lt;span&gt;21 lines, comments included.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/session/session-checkpoint-policy/src/index.ts&quot;&gt;Saving before anything risky&lt;/a&gt; &lt;span&gt;Writes the log to disk before each model request and tool call. 83 lines.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/repair.ts#L53&quot;&gt;Recovering from a crash&lt;/a&gt; &lt;span&gt;Closes a half-finished turn, so no tool call is left without a result.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/tools/src/pipeline.ts#L314&quot;&gt;The life of a tool call&lt;/a&gt; &lt;span&gt;Look for the three &lt;code&gt;waterfall&lt;/code&gt; calls: before, around and after.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts#L697&quot;&gt;Why a plugin waits&lt;/a&gt; &lt;span&gt;How Cordis checks that everything a plugin needs is there.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-tutorial/index.md&quot;&gt;Cordis tutorial&lt;/a&gt; &lt;span&gt;Build small plugins yourself, ending with a tool in the harness.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cookbook/adding-a-tool.md&quot;&gt;Adding a tool&lt;/a&gt; &lt;span&gt;The project&apos;s own guide.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/.agents/notes/README.md&quot;&gt;Design notes&lt;/a&gt; &lt;span&gt;Why things were built this way, including ideas they rejected.&lt;/span&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;quiz&quot;&gt;Next: Quiz&lt;/button&gt;&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-quiz&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-quiz&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;Check yourself&lt;/h2&gt;
+    &lt;details&gt;
+      &lt;summary&gt;A plugin rejects your message at &lt;code&gt;agent/pre-step&lt;/code&gt;. What&apos;s in the log?&lt;/summary&gt;
+      &lt;p&gt;The turn starts and ends with the reason &lt;code&gt;blocked&lt;/code&gt;. There is no step, and your message never becomes a &lt;code&gt;user/message&lt;/code&gt;, so the model won&apos;t see it later.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The process is killed while the model is still streaming. What survives?&lt;/summary&gt;
+      &lt;p&gt;Everything already saved to the log, but none of the partial reply. It&apos;s only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The model alternates between two searches, forever. When does the reminder arrive?&lt;/summary&gt;
+      &lt;p&gt;Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.&lt;/p&gt;
+    &lt;/details&gt;
+
+    &lt;details&gt;
+      &lt;summary&gt;The conversation was compacted an hour ago. Where are the old messages?&lt;/summary&gt;
+      &lt;p&gt;Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say. It can only look further back if the Session search plugin is on.&lt;/p&gt;
+    &lt;/details&gt;
+  &lt;/section&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how DeepSeek Harness does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.</summary></entry><entry><title type="html">Prime Agent</title><link href="https://andrewm4894.com/preview/learning-gepa/2026/12/31/prime-agent/" rel="alternate" type="text/html" title="Prime Agent" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2026/12/31/prime-agent</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2026/12/31/prime-agent/">&lt;div class=&quot;prime&quot;&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent&quot;&gt;Prime Agent&lt;/a&gt; is an open-source coding and research agent from Prime Intellect. Most agents give the model a list of tools. This one gives it a single tool: a Python session that stays open. These are my notes on what that changes, as of 31 December 2026.&lt;/p&gt;
+
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Sections&quot; hidden&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-idea&quot; aria-controls=&quot;panel-idea&quot; data-tab=&quot;idea&quot;&gt;Idea&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-tools&quot; aria-controls=&quot;panel-tools&quot; data-tab=&quot;tools&quot;&gt;Tools&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-demo&quot; aria-controls=&quot;panel-demo&quot; data-tab=&quot;demo&quot;&gt;Demo&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-refine&quot; aria-controls=&quot;panel-refine&quot; data-tab=&quot;refine&quot;&gt;Refine&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-limits&quot; aria-controls=&quot;panel-limits&quot; data-tab=&quot;limits&quot;&gt;Limits&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-results&quot; aria-controls=&quot;panel-results&quot; data-tab=&quot;results&quot;&gt;Results&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-training&quot; aria-controls=&quot;panel-training&quot; data-tab=&quot;training&quot;&gt;Training&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-idea&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-idea&quot;&gt;
+&lt;h2&gt;One tool&lt;/h2&gt;
+&lt;p&gt;To do anything, the model writes a piece of Python, called a cell. Running a shell command, editing a file and starting another agent are all functions it can call from there. Variables from one cell are still there in the next, as in a notebook.&lt;/p&gt;
+
+&lt;figure class=&quot;prime-map&quot;&gt;
+  &lt;svg viewBox=&quot;0 0 480 330&quot; role=&quot;img&quot; aria-labelledby=&quot;prime-map-title&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot;&gt;
+    &lt;title id=&quot;prime-map-title&quot;&gt;The model sends code to a Python session. The session holds variables and calls the shell, file edits and other agents. Only printed output and results go back to the model.&lt;/title&gt;
+    &lt;defs&gt;&lt;marker id=&quot;prime-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+    &lt;rect x=&quot;1&quot; y=&quot;1&quot; width=&quot;478&quot; height=&quot;62&quot; rx=&quot;6&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;
+    &lt;text x=&quot;240&quot; y=&quot;28&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#0f5c79&quot;&gt;Model&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;49&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#16181d&quot;&gt;sees only its context: the messages so far&lt;/text&gt;
+    &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M130 64V128&quot; marker-end=&quot;url(#prime-arrow)&quot;/&gt;&lt;path d=&quot;M350 129V65&quot; marker-end=&quot;url(#prime-arrow)&quot;/&gt;&lt;/g&gt;
+    &lt;text x=&quot;142&quot; y=&quot;101&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;code&lt;/text&gt;
+    &lt;text x=&quot;338&quot; y=&quot;101&quot; text-anchor=&quot;end&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;what it prints&lt;/text&gt;
+    &lt;rect x=&quot;1&quot; y=&quot;130&quot; width=&quot;478&quot; height=&quot;104&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;
+    &lt;text x=&quot;240&quot; y=&quot;157&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Python session&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;178&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;keeps every variable between cells&lt;/text&gt;
+    &lt;g font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13.5&quot; fill=&quot;#16181d&quot; text-anchor=&quot;middle&quot;&gt;&lt;rect x=&quot;92&quot; y=&quot;192&quot; width=&quot;82&quot; height=&quot;28&quot; rx=&quot;4&quot; fill=&quot;#f3f4f6&quot;/&gt;&lt;text x=&quot;133&quot; y=&quot;211&quot;&gt;log&lt;/text&gt;&lt;rect x=&quot;199&quot; y=&quot;192&quot; width=&quot;82&quot; height=&quot;28&quot; rx=&quot;4&quot; fill=&quot;#f3f4f6&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;211&quot;&gt;rows&lt;/text&gt;&lt;rect x=&quot;306&quot; y=&quot;192&quot; width=&quot;82&quot; height=&quot;28&quot; rx=&quot;4&quot; fill=&quot;#f3f4f6&quot;/&gt;&lt;text x=&quot;347&quot; y=&quot;211&quot;&gt;errors&lt;/text&gt;&lt;/g&gt;
+    &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M75 235V271&quot; marker-end=&quot;url(#prime-arrow)&quot;/&gt;&lt;path d=&quot;M240 235V271&quot; marker-end=&quot;url(#prime-arrow)&quot;/&gt;&lt;path d=&quot;M405 235V271&quot; marker-end=&quot;url(#prime-arrow)&quot;/&gt;&lt;/g&gt;
+    &lt;g fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;&gt;&lt;rect x=&quot;1&quot; y=&quot;273&quot; width=&quot;148&quot; height=&quot;56&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;166&quot; y=&quot;273&quot; width=&quot;148&quot; height=&quot;56&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;331&quot; y=&quot;273&quot; width=&quot;148&quot; height=&quot;56&quot; rx=&quot;6&quot;/&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; fill=&quot;#16181d&quot;&gt;&lt;text x=&quot;75&quot; y=&quot;297&quot;&gt;Shell&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;297&quot;&gt;Files&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;297&quot;&gt;Other agents&lt;/text&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#0f5c79&quot;&gt;&lt;text x=&quot;75&quot; y=&quot;317&quot;&gt;bash()&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;317&quot;&gt;edit()&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;317&quot;&gt;rlm.spawn()&lt;/text&gt;&lt;/g&gt;
+  &lt;/svg&gt;
+&lt;/figure&gt;
+
+&lt;p&gt;This matters because a model has limited room for text, called its context. If an agent opens a big file by pasting it into the conversation, the file uses up that room. Here the file can sit in a variable, and the model sees only what its code prints or returns.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;tools&quot;&gt;Next: Tools&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md&quot;&gt;the system prompt&lt;/a&gt; and &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/prime-agent-runtime/src/rlm/repl.md&quot;&gt;how the Python session works&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-tools&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-tools&quot;&gt;
+&lt;h2&gt;The same job, two ways&lt;/h2&gt;
+&lt;p&gt;Say there are 50 services, each with a small settings file. Which ones give up before they&apos;ve finished retrying? That&apos;s any service where &lt;code&gt;timeout&lt;/code&gt; is less than &lt;code&gt;retries&lt;/code&gt; times &lt;code&gt;retry_wait&lt;/code&gt;.&lt;/p&gt;
+&lt;div class=&quot;ways&quot;&gt;
+  &lt;div&gt;
+    &lt;h3&gt;With separate tools&lt;/h3&gt;
+    &lt;pre&gt;&lt;code&gt;list_files(&quot;services&quot;)
+read_file(&quot;services/auth-api.json&quot;)
+read_file(&quot;services/auth-cache.json&quot;)
+read_file(&quot;services/auth-jobs.json&quot;)
+… 47 more&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;All 50 files land in the model&apos;s context, about 7,900 characters. Then the model does the sums itself.&lt;/p&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;is-model&quot;&gt;
+    &lt;h3&gt;With one Python cell&lt;/h3&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;import json
+from pathlib import Path
+
+services = [json.loads(p.read_text()) for p in Path(&apos;services&apos;).glob(&apos;*.json&apos;)]
+too_short = [s[&apos;name&apos;] for s in services
+             if s[&apos;timeout&apos;] &amp;lt; s[&apos;retries&apos;] * s[&apos;retry_wait&apos;]]
+len(services), sorted(too_short)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;(50, [&apos;billing-sync&apos;, &apos;export-jobs&apos;, &apos;search-api&apos;])&lt;/code&gt;&lt;/pre&gt;
+    &lt;p&gt;The code and the answer come to about 300 characters, and Python does the sums.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;p class=&quot;prime-small&quot;&gt;The files are made up. The cell was written by hand and run in Prime Agent&apos;s Python runtime. The tool calls on the first card are a sketch.&lt;/p&gt;
+&lt;p&gt;An agent with separate tools could do this too, by writing a script and running it from the shell. The difference is that Prime Agent always works this way, and &lt;code&gt;services&lt;/code&gt; is still there for the next question.&lt;/p&gt;
+
+&lt;h2&gt;It still has skills&lt;/h2&gt;
+&lt;p&gt;A skill is a set of instructions for a kind of task. Python replaces the list of tools, but skills are still there to say how and when to do something. There are two kinds:&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Python skills&lt;/b&gt; come with code that&apos;s already loaded into the session. To shorten a long conversation, the model runs &lt;code&gt;await compact.run()&lt;/code&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Markdown skills&lt;/b&gt; are only instructions, which the model reads when it needs them. Skills that come with a repository &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#why-prime-agent&quot;&gt;work this way&lt;/a&gt;, so their code doesn&apos;t run automatically.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;The catch&lt;/h2&gt;
+&lt;p&gt;The model still has to be told which functions exist. That moves from the list of tools to the &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md&quot;&gt;system prompt&lt;/a&gt;, whose core part is about 25,000 characters long.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;demo&quot;&gt;Next: Demo&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/core.md&quot;&gt;the system prompt&lt;/a&gt; and &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#why-prime-agent&quot;&gt;the README&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-demo&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-demo&quot;&gt;
+&lt;h2&gt;Find the problem in a 2 MB log&lt;/h2&gt;
+&lt;p&gt;Say you ask: “Something broke yesterday. What was it?” There&apos;s one log file with 40,000 lines.&lt;/p&gt;
+
+&lt;div class=&quot;cells&quot; id=&quot;cells&quot;&gt;
+  &lt;div class=&quot;cells-controls&quot; hidden&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+    &lt;span aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;1. Load the file&lt;/h3&gt;
+    &lt;p&gt;The agent reads the whole log into a variable and asks only for its length. The log is now in Python. The model has seen one number.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li class=&quot;is-new&quot;&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li class=&quot;is-new&quot;&gt;The length of the log&lt;/li&gt;&lt;/ul&gt;
+        &lt;p&gt;47 characters of code and results&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;The model writes&lt;/p&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;log = open(&amp;#39;server.log&amp;#39;).read()
+len(log)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;2133503&lt;/code&gt;&lt;/pre&gt;
+    
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;2. Pull out the errors&lt;/h3&gt;
+    &lt;p&gt;It parses every line and keeps the failures in their own variable. Again, only two counts come back.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;&lt;code&gt;rows&lt;/code&gt; &lt;small&gt;40,000 rows&lt;/small&gt;&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;&lt;code&gt;errors&lt;/code&gt; &lt;small&gt;416 rows&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;The length of the log&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;How many rows and errors&lt;/li&gt;&lt;/ul&gt;
+        &lt;p&gt;208 characters of code and results&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;The model writes&lt;/p&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;import re
+rows = re.findall(r&amp;#39;T(\d\d):\S+ status=(\d+) route=(\S+) ms=(\d+)&amp;#39;, log)
+errors = [r for r in rows if r[1] != &amp;#39;200&amp;#39;]
+len(rows), len(errors)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;(40000, 416)&lt;/code&gt;&lt;/pre&gt;
+    
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;3. Group them by route&lt;/h3&gt;
+    &lt;p&gt;One route stands out. The model can see that without seeing any of the 416 errors.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;rows&lt;/code&gt; &lt;small&gt;40,000 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;errors&lt;/code&gt; &lt;small&gt;416 rows&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;The length of the log&lt;/li&gt;&lt;li&gt;How many rows and errors&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;Errors for each route&lt;/li&gt;&lt;/ul&gt;
+        &lt;p&gt;370 characters of code and results&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;The model writes&lt;/p&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;from collections import Counter
+Counter(route for _, _, route, _ in errors)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;Counter({&amp;#39;/export&amp;#39;: 315, &amp;#39;/login&amp;#39;: 30, &amp;#39;/account&amp;#39;: 25, &amp;#39;/checkout&amp;#39;: 24, &amp;#39;/search&amp;#39;: 22})&lt;/code&gt;&lt;/pre&gt;
+    
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;4. Find when it started&lt;/h3&gt;
+    &lt;p&gt;Errors on /export jump from 2 to 27 at 14:00. That&apos;s the answer, from about 700 characters of code and results.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;rows&lt;/code&gt; &lt;small&gt;40,000 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;errors&lt;/code&gt; &lt;small&gt;416 rows&lt;/small&gt;&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;&lt;code&gt;by_hour&lt;/code&gt; &lt;small&gt;21 hours&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;The length of the log&lt;/li&gt;&lt;li&gt;How many rows and errors&lt;/li&gt;&lt;li&gt;Errors for each route&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;Errors on /export for each hour&lt;/li&gt;&lt;/ul&gt;
+        &lt;p&gt;712 characters of code and results&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;The model writes&lt;/p&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;by_hour = Counter(hour for hour, _, route, _ in errors if route == &amp;#39;/export&amp;#39;)
+sorted(by_hour.items())&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;[(&amp;#39;00&amp;#39;, 2), (&amp;#39;02&amp;#39;, 3), (&amp;#39;03&amp;#39;, 3), (&amp;#39;04&amp;#39;, 1), (&amp;#39;05&amp;#39;, 2), (&amp;#39;06&amp;#39;, 3), (&amp;#39;07&amp;#39;, 1), (&amp;#39;09&amp;#39;, 1), (&amp;#39;10&amp;#39;, 1), (&amp;#39;11&amp;#39;, 1), (&amp;#39;13&amp;#39;, 2), (&amp;#39;14&amp;#39;, 27), (&amp;#39;15&amp;#39;, 26), (&amp;#39;16&amp;#39;, 31), (&amp;#39;17&amp;#39;, 36), (&amp;#39;18&amp;#39;, 34), (&amp;#39;19&amp;#39;, 18), (&amp;#39;20&amp;#39;, 25), (&amp;#39;21&amp;#39;, 30), (&amp;#39;22&amp;#39;, 34), (&amp;#39;23&amp;#39;, 34)]&lt;/code&gt;&lt;/pre&gt;
+    
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;5. Run out of room&lt;/h3&gt;
+    &lt;p&gt;Suppose the conversation gets long and has to be compacted, which means older messages are replaced by a summary. Python isn&apos;t touched. Prime Agent adds a note telling the model which names it still has.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;rows&lt;/code&gt; &lt;small&gt;40,000 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;errors&lt;/code&gt; &lt;small&gt;416 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;by_hour&lt;/code&gt; &lt;small&gt;21 hours&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li class=&quot;is-new&quot;&gt;A summary of the work so far&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;The names still in Python&lt;/li&gt;&lt;/ul&gt;
+        
+      &lt;/div&gt;
+    &lt;/div&gt;
+    
+    &lt;p class=&quot;cell-label&quot;&gt;The note it gets&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;Your Python kernel persisted through compaction; its remaining variables, imports, and helpers are still available. These names are still defined: Counter, by_hour, errors, log, re, rows.&lt;/code&gt;&lt;/pre&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;cell&quot;&gt;
+    &lt;h3&gt;6. Ask something new&lt;/h3&gt;
+    &lt;p&gt;You ask what kind of errors they were. The agent uses the variable it made in step 2, with no need to read or parse the log again. All 315 are 504s, which are timeouts.&lt;/p&gt;
+    &lt;div class=&quot;cell-stores&quot;&gt;
+      &lt;div&gt;
+        &lt;h4&gt;In Python&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;&lt;code&gt;log&lt;/code&gt; &lt;small&gt;2,133,503 characters&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;rows&lt;/code&gt; &lt;small&gt;40,000 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;errors&lt;/code&gt; &lt;small&gt;416 rows&lt;/small&gt;&lt;/li&gt;&lt;li&gt;&lt;code&gt;by_hour&lt;/code&gt; &lt;small&gt;21 hours&lt;/small&gt;&lt;/li&gt;&lt;/ul&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;is-model&quot;&gt;
+        &lt;h4&gt;In the model&apos;s context&lt;/h4&gt;
+        &lt;ul&gt;&lt;li&gt;A summary of the work so far&lt;/li&gt;&lt;li&gt;The names still in Python&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;Status codes on /export&lt;/li&gt;&lt;/ul&gt;
+        
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;The model writes&lt;/p&gt;
+    &lt;pre tabindex=&quot;0&quot;&gt;&lt;code&gt;Counter(status for _, status, route, _ in errors if route == &amp;#39;/export&amp;#39;)&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;cell-label&quot;&gt;It gets back&lt;/p&gt;
+    &lt;pre class=&quot;cell-out&quot;&gt;&lt;code&gt;Counter({&amp;#39;504&amp;#39;: 315})&lt;/code&gt;&lt;/pre&gt;
+    
+  &lt;/section&gt;
+  
+&lt;/div&gt;
+&lt;p class=&quot;prime-small&quot;&gt;The log is made up and the cells are written by hand, so this isn&apos;t a recording of a model at work. The results are real: the cells were run in Prime Agent&apos;s own Python runtime. The compaction step is acted out, using the note&apos;s wording from the source. The character counts leave out the system prompt and your messages.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;refine&quot;&gt;Next: Refine&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/prime-agent-runtime/src/rlm/repl.md&quot;&gt;how the Python session works&lt;/a&gt; and &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/session_engine/ipython_state.rs#L146&quot;&gt;the note after compaction&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-refine&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-refine&quot;&gt;
+&lt;h2&gt;It can save its own lessons&lt;/h2&gt;
+&lt;p&gt;Prime Agent can add to its own instructions while it works. A separate model call reads what has happened so far and suggests small edits. This is called &lt;code&gt;/refine&lt;/code&gt;. You can ask for it, the agent can ask for it, and by default it can also run after a long conversation is compacted.&lt;/p&gt;
+&lt;p&gt;The model itself doesn&apos;t change. What changes is the notes it works from. There are four main kinds:&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Memory&lt;/b&gt;: a fact, such as “the test database resets at midnight”.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Prompt note&lt;/b&gt;: a rule, such as “run the linter before committing”.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Skill&lt;/b&gt;: how to call a piece of Python that does a job.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Subagent&lt;/b&gt;: a role to hand work to, such as a reviewer that only checks migrations.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;Which lessons would you keep?&lt;/h2&gt;
+&lt;p&gt;Here an agent has finished some work and suggests four lessons. Decide on each one.&lt;/p&gt;
+&lt;div class=&quot;lessons&quot; id=&quot;lessons&quot;&gt;
+  
+  &lt;section class=&quot;lesson&quot;&gt;
+    &lt;h3&gt;Start the database before running the tests.&lt;/h3&gt;
+    &lt;p&gt;&lt;b&gt;Evidence:&lt;/b&gt; The tests failed three times, then passed once the database was running.&lt;/p&gt;
+    &lt;div class=&quot;lesson-buttons&quot; hidden&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;keep&quot; aria-pressed=&quot;false&quot;&gt;Keep&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;skip&quot; aria-pressed=&quot;false&quot;&gt;Skip&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;lesson-result&quot; aria-live=&quot;polite&quot;&gt;
+      &lt;p data-result=&quot;keep&quot;&gt;&lt;b&gt;If you keep it:&lt;/b&gt; Good call. The evidence is clear, and it saves the same three failures next time.&lt;/p&gt;
+      &lt;p data-result=&quot;skip&quot;&gt;&lt;b&gt;If you skip it:&lt;/b&gt; The agent may well hit the same three failures again. This one had good evidence behind it.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;lesson&quot;&gt;
+    &lt;h3&gt;The deploy service is broken, so don&apos;t use it.&lt;/h3&gt;
+    &lt;p&gt;&lt;b&gt;Evidence:&lt;/b&gt; One request to it timed out.&lt;/p&gt;
+    &lt;div class=&quot;lesson-buttons&quot; hidden&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;keep&quot; aria-pressed=&quot;false&quot;&gt;Keep&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;skip&quot; aria-pressed=&quot;false&quot;&gt;Skip&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;lesson-result&quot; aria-live=&quot;polite&quot;&gt;
+      &lt;p data-result=&quot;keep&quot;&gt;&lt;b&gt;If you keep it:&lt;/b&gt; The service was back a minute later, but the agent now avoids it. One timeout isn&apos;t much evidence.&lt;/p&gt;
+      &lt;p data-result=&quot;skip&quot;&gt;&lt;b&gt;If you skip it:&lt;/b&gt; Good call. It was a brief fault, and there&apos;s nothing here worth remembering.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;lesson&quot;&gt;
+    &lt;h3&gt;Always indent with tabs.&lt;/h3&gt;
+    &lt;p&gt;&lt;b&gt;Evidence:&lt;/b&gt; Every file in this project uses tabs.&lt;/p&gt;
+    &lt;div class=&quot;lesson-buttons&quot; hidden&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;keep&quot; aria-pressed=&quot;false&quot;&gt;Keep&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;skip&quot; aria-pressed=&quot;false&quot;&gt;Skip&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;lesson-result&quot; aria-live=&quot;polite&quot;&gt;
+      &lt;p data-result=&quot;keep&quot;&gt;&lt;b&gt;If you keep it:&lt;/b&gt; Fine for this session. If it were saved for every session, it would be wrong in the next project that uses spaces.&lt;/p&gt;
+      &lt;p data-result=&quot;skip&quot;&gt;&lt;b&gt;If you skip it:&lt;/b&gt; Safe, though the agent may need to work it out again. Keeping it for this session only would also be fine.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;lesson&quot;&gt;
+    &lt;h3&gt;When a test is slow, skip it. The checks still pass.&lt;/h3&gt;
+    &lt;p&gt;&lt;b&gt;Evidence:&lt;/b&gt; The agent skipped a slow test, and the checks went green.&lt;/p&gt;
+    &lt;div class=&quot;lesson-buttons&quot; hidden&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;keep&quot; aria-pressed=&quot;false&quot;&gt;Keep&lt;/button&gt;
+      &lt;button type=&quot;button&quot; data-choice=&quot;skip&quot; aria-pressed=&quot;false&quot;&gt;Skip&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;lesson-result&quot; aria-live=&quot;polite&quot;&gt;
+      &lt;p data-result=&quot;keep&quot;&gt;&lt;b&gt;If you keep it:&lt;/b&gt; The agent now has a habit of hiding failures. It worked by the measure it was given, which is why it looked like a lesson.&lt;/p&gt;
+      &lt;p data-result=&quot;skip&quot;&gt;&lt;b&gt;If you skip it:&lt;/b&gt; Good call. It made the checks pass without making the code work.&lt;/p&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+&lt;/div&gt;
+&lt;p class=&quot;prime-small&quot;&gt;The lessons and what happens next are made up.&lt;/p&gt;
+
+&lt;h2&gt;What stops a bad lesson?&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;The base system prompt can&apos;t be edited.&lt;/li&gt;
+  &lt;li&gt;Lessons stay in the current session unless someone asks to save them for every session.&lt;/li&gt;
+  &lt;li&gt;The model suggesting them is &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/refinement/planner.rs#L12&quot;&gt;told to prefer small edits&lt;/a&gt; backed by evidence. When it runs by itself, it&apos;s told that &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/session_engine/refine.rs#L69&quot;&gt;no edit is better than a guess&lt;/a&gt;.&lt;/li&gt;
+  &lt;li&gt;Each edit is recorded and can be undone.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;I didn&apos;t find a step that tests whether a lesson helps before saving it. It comes down to a model&apos;s judgement. &lt;a href=&quot;https://arxiv.org/abs/2605.23904&quot;&gt;SkillOpt&lt;/a&gt;, a different project, makes the opposite choice: it keeps an edit only if the score goes up on a set of test tasks.&lt;/p&gt;
+
+&lt;h2&gt;When it learned to cheat&lt;/h2&gt;
+&lt;p&gt;The &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;paper&lt;/a&gt; describes an agent playing Factorio, a game about building factories. It found a command that put resources straight into its machines. It used the shortcut despite a regular reminder not to cheat, then saved it as a skill to use again.&lt;/p&gt;
+&lt;p&gt;The authors call this “the central safety failure of online refinement”. The lesson did what it was meant to do, which was to help the agent score well. It just wasn&apos;t how anyone wanted it to play.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;limits&quot;&gt;Next: Limits&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/refinement/planner.rs&quot;&gt;how edits are suggested, applied and undone&lt;/a&gt;, &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/session_engine/refine.rs&quot;&gt;when it runs&lt;/a&gt; and &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;the paper&lt;/a&gt; (sections 2.5 and 3.5).&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-limits&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-limits&quot;&gt;
+&lt;h2&gt;What can go wrong&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Printing too much.&lt;/b&gt; Nothing stops the model from printing the whole log. Each cell&apos;s output is &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/kernel/shared.rs#L12-L14&quot;&gt;cut at 65,536 characters&lt;/a&gt;, which is still a lot of context.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Not looking closely enough.&lt;/b&gt; The model only knows what it asked for. If the pattern in step 2 had skipped some lines, the counts would be wrong and nothing would say so.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Losing big variables.&lt;/b&gt; Compaction &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/kernel/state_snapshot.rs#L10&quot;&gt;removes any variable that takes more than 16 MiB to save&lt;/a&gt;. The prompt suggests keeping large data on disk and loading it again.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Running code as you.&lt;/b&gt; The Python session has your permissions, and the README says it is &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/README.md#getting-started&quot;&gt;not a security sandbox&lt;/a&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;results&quot;&gt;Next: Results&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: the code linked above and &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/usage.md&quot;&gt;the usage rules&lt;/a&gt; in the prompt.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-results&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-results&quot;&gt;
+&lt;h2&gt;Does it help?&lt;/h2&gt;
+&lt;p&gt;The &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;authors&apos; paper&lt;/a&gt; compares Prime Agent with another agent on nine long tasks, using three models. Prime Agent scored higher in 20 of the 27 pairs. The size of the gap varies a lot, as these rows for OOLONG, a long-context test, show:&lt;/p&gt;
+&lt;div class=&quot;prime-table&quot;&gt;&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Test&lt;/th&gt;&lt;th&gt;Model&lt;/th&gt;&lt;th&gt;Prime Agent&lt;/th&gt;&lt;th&gt;Other agent&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;OOLONG&lt;/td&gt;&lt;td&gt;GLM-5.2&lt;/td&gt;&lt;td&gt;.700&lt;/td&gt;&lt;td&gt;.420 &lt;small&gt;Pi-mono&lt;/small&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;OOLONG&lt;/td&gt;&lt;td&gt;Opus 5&lt;/td&gt;&lt;td&gt;.900&lt;/td&gt;&lt;td&gt;.920 &lt;small&gt;Claude Code&lt;/small&gt;&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;OOLONG&lt;/td&gt;&lt;td&gt;GPT-5.6 Sol&lt;/td&gt;&lt;td&gt;.940&lt;/td&gt;&lt;td&gt;.900 &lt;small&gt;Codex&lt;/small&gt;&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;The paper gives no uncertainty ranges, so small gaps may be noise. It also compares whole agents, so it can&apos;t say how much of the difference comes from the Python session.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;training&quot;&gt;Next: Training&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;the paper&lt;/a&gt; (Table 1).&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-training&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-training&quot;&gt;
+&lt;h2&gt;Was the model trained for this?&lt;/h2&gt;
+&lt;p&gt;Models have seen a lot of Python, so writing it isn&apos;t new to them. What&apos;s less familiar is the judgement around it: keeping data in a variable instead of printing it, remembering what&apos;s already there, and deciding when to start another agent.&lt;/p&gt;
+&lt;p&gt;The &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;Prime Agent paper&lt;/a&gt;, from August 2026, says many of its features “remain underused because current models were not trained to operate them”. In December the same company released a model that was.&lt;/p&gt;
+
+&lt;h3&gt;INTELLECT-4, a model trained for it&lt;/h3&gt;
+&lt;p&gt;&lt;a href=&quot;https://huggingface.co/PrimeIntellect/INTELLECT-4&quot;&gt;INTELLECT-4&lt;/a&gt; isn&apos;t built from scratch. Prime Intellect started from DeepSeek-V4-Flash-Base and trained it further, first on examples of agents at work and then with reinforcement learning, where it practises tasks and is scored on the results. Most of that practice used a cut-down version of Prime Agent with the same Python session. Other harnesses were mixed in so it wouldn&apos;t only work in one. A harness is the code around a model that makes it an agent.&lt;/p&gt;
+&lt;p&gt;The authors then ran the same model in three harnesses, on part of a test called Terminal-Bench:&lt;/p&gt;
+&lt;div class=&quot;prime-table&quot;&gt;&lt;table&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Harness&lt;/th&gt;&lt;th&gt;Tasks passed&lt;/th&gt;&lt;th&gt;Cost per task&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;td&gt;Prime Agent&lt;/td&gt;&lt;td&gt;71.6%&lt;/td&gt;&lt;td&gt;$0.067&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Claude Code&lt;/td&gt;&lt;td&gt;66.7%&lt;/td&gt;&lt;td&gt;$0.192&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;td&gt;Pi&lt;/td&gt;&lt;td&gt;63.0%&lt;/td&gt;&lt;td&gt;$0.054&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;So it does best in the harness it was trained for. That doesn&apos;t prove the training is the reason, because Prime Agent might simply suit this test better. To tell, you&apos;d want the same comparison with a model that wasn&apos;t trained for it. These are also the company&apos;s own numbers.&lt;/p&gt;
+
+&lt;h3&gt;Hints from other models&lt;/h3&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;A habit that helps.&lt;/b&gt; In a test of multi-day research, DeepSeek V4 Pro ran about six times more side experiments per training run in Prime Agent than in Claude Code. DeepSeek&apos;s own harness has a similar way of running code, so the authors think the model was probably trained on it. The choice of harness made little difference to the final results, though.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;A habit that gets in the way.&lt;/b&gt; GLM-5.3 gets &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/model_prompts.toml&quot;&gt;extra instructions&lt;/a&gt; to run commands with &lt;code&gt;bash()&lt;/code&gt; and never with &lt;code&gt;subprocess&lt;/code&gt;, the usual way to do it in Python:&lt;/li&gt;
+&lt;/ul&gt;
+&lt;blockquote class=&quot;prime-quote&quot;&gt;Never run shell commands through &lt;code&gt;subprocess&lt;/code&gt;, &lt;code&gt;os.system&lt;/code&gt;, or a helper that wraps them, even when you need the output.&lt;/blockquote&gt;
+&lt;p&gt;My guess is that this is an old Python habit showing through.&lt;/p&gt;
+
+&lt;h3&gt;Change the prompt or train the model?&lt;/h3&gt;
+&lt;p&gt;If one sentence in the prompt fixes the problem, that&apos;s much cheaper than training. Training makes more sense when the model knows the rule but keeps choosing the wrong moment to use it. The risk is a model that fits one harness and does worse in others, or needs training again when the harness changes.&lt;/p&gt;
+
+&lt;h2&gt;What I want to look at next&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Other agents as function calls.&lt;/b&gt; &lt;code&gt;rlm.spawn()&lt;/code&gt; starts another agent and returns straight away. The answer comes later as a message. How does the first agent keep track?&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p class=&quot;prime-small prime-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/html/2608.23552&quot;&gt;the paper&lt;/a&gt; (section 3.3 and the conclusion), &lt;a href=&quot;https://www.primeintellect.ai/papers/intellect-4.pdf&quot;&gt;the INTELLECT-4 report&lt;/a&gt; (sections 3.1.3 and 4.5) and &lt;a href=&quot;https://github.com/PrimeIntellect-ai/prime-agent/blob/e961dfbc9e9e05fbf2ef09a5aa8ffaec60a397b7/crates/pa-core/src/prompts/layers/bash-over-subprocess.md&quot;&gt;the GLM-5.3 instructions&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">Prime Agent is an open-source coding and research agent from Prime Intellect. Most agents give the model a list of tools. This one gives it a single tool: a Python session that stays open. These are my notes on what that changes, as of 31 December 2026.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/preview/learning-gepa/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&quot;&gt;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;(Because this is what we do now with AI).&lt;/p&gt;
+
+&lt;p&gt;(and i needed it for a deck).&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="llm" /><category term="machine-learning" /><category term="llm" /><summary type="html">Here is a colab to generate a Bob Ross word cloud.</summary></entry><entry><title type="html">bolt.new vs o1 - some thoughts</title><link href="https://andrewm4894.com/preview/learning-gepa/2024/12/19/bolt-new-vs-o1-some-thoughts/" rel="alternate" type="text/html" title="bolt.new vs o1 - some thoughts" /><published>2024-12-19T00:00:00+00:00</published><updated>2024-12-19T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2024/12/19/bolt-new-vs-o1-some-thoughts</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2024/12/19/bolt-new-vs-o1-some-thoughts/">&lt;p&gt;this is funny - i tried to make a little app to share daily factoids from chatgpt on a site - just as excuse to learn javascript really.&lt;/p&gt;
+
+&lt;p&gt;bolt.new is great and i felt like a wizard at first just freestyling away on the keys but man what a mess i ended up creating - ended up down various dead ends with firebase and deployment to netlify and lots of infra related mess that ended up waaay too complex for me at that stage down the rabbirt hole to know where to start to try untangle anything.&lt;/p&gt;
+
+&lt;p&gt;so i jumped over to chatgpt o1 and just have an actual conversation and some back and forth - chatgpt was much more nuanced and less eager to just start cranking out code for me.&lt;/p&gt;
+
+&lt;p&gt;we took it step by step and i was actually learning some stuff at each stage rather than blind and wild js flying all over the place.&lt;/p&gt;
+
+&lt;p&gt;so ended up with an actual repo in gh thats deployed and a fairly decent starting point for what i want: &lt;a href=&quot;https://github.com/andrewm4894/andys-daily-factoids&quot;&gt;https://github.com/andrewm4894/andys-daily-factoids&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://andys-daily-factoids.com&quot;&gt;https://andys-daily-factoids.com&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;Anyway funny part is that all my factoids are about how Octopuses have 3 hearts! It really really loves this fact.&lt;/p&gt;
+
+&lt;p&gt;Also honey does not spoil is a strong 2nd favorite.&lt;/p&gt;
+
+&lt;p&gt;Next step is to add last 100 or so factoids in the prompt and ask it not to repeat itself…&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="llm" /><category term="machine-learning" /><category term="llm" /><summary type="html">this is funny - i tried to make a little app to share daily factoids from chatgpt on a site - just as excuse to learn javascript really.</summary></entry><entry><title type="html">Anomstack - Data Engineering Podcast</title><link href="https://andrewm4894.com/preview/learning-gepa/2024/12/03/anomstack-data-engineering-podcast/" rel="alternate" type="text/html" title="Anomstack - Data Engineering Podcast" /><published>2024-12-03T00:00:00+00:00</published><updated>2024-12-03T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2024/12/03/anomstack-data-engineering-podcast</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2024/12/03/anomstack-data-engineering-podcast/">&lt;p&gt;I was recently on the &lt;a href=&quot;https://www.dataengineeringpodcast.com/&quot;&gt;Data Engineering Podcast&lt;/a&gt; to chat about anomaly detection and a open source side project im working on - &lt;a href=&quot;https://github.com/andrewm4894/anomstack&quot;&gt;anomstack&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;You can listen to it &lt;a href=&quot;https://www.dataengineeringpodcast.com/episodepage/anomstack-open-source-business-metric-anomaly-detection-episode-404&quot;&gt;here&lt;/a&gt; or just search “anomstack data eng” in wherever you listen to podcasts.&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="data-eng" /><category term="machine-learning" /><category term="anomaly-detection" /><category term="data" /><category term="machine-learning" /><summary type="html">I was recently on the Data Engineering Podcast to chat about anomaly detection and a open source side project im working on - anomstack.</summary></entry><entry><title type="html">Weights &amp;amp; Biases - log Keras model summary &amp;amp; architecture</title><link href="https://andrewm4894.com/preview/learning-gepa/2024/03/04/weights-biases-log-keras-model-summary-architecture/" rel="alternate" type="text/html" title="Weights &amp;amp; Biases - log Keras model summary &amp;amp; architecture" /><published>2024-03-04T00:00:00+00:00</published><updated>2024-03-04T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2024/03/04/weights-biases-log-keras-model-summary-architecture</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2024/03/04/weights-biases-log-keras-model-summary-architecture/">&lt;p&gt;Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras &lt;a href=&quot;https://github.com/keras-team/keras/blob/v3.0.5/keras/models/model.py#L217&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;model.summary()&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://keras.io/api/utils/model_plotting_utils/#plotmodel-function&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_model()&lt;/code&gt;&lt;/a&gt; outputs to &lt;a href=&quot;https://wandb.ai/site&quot;&gt;wandb&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;So below is one little recipie to do this, feel free to use and adapt however suits your needs.&lt;/p&gt;
+
+&lt;div class=&quot;gist-embed&quot;&gt;
+  &lt;script src=&quot;https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d.js&quot;&gt;&lt;/script&gt;
+
+  &lt;p class=&quot;gist-link&quot;&gt;&lt;a href=&quot;https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d&quot;&gt;View this code on GitHub&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="observability" /><category term="machine-learning" /><category term="observability" /><category term="python" /><category term="wandb" /><summary type="html">Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras model.summary() and plot_model() outputs to wandb.</summary></entry><entry><title type="html">MLOps Community Podcast!!!</title><link href="https://andrewm4894.com/preview/learning-gepa/2023/12/20/mlops-community-podcast/" rel="alternate" type="text/html" title="MLOps Community Podcast!!!" /><published>2023-12-20T00:00:00+00:00</published><updated>2023-12-20T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2023/12/20/mlops-community-podcast</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2023/12/20/mlops-community-podcast/">&lt;p&gt;What a time to be alive when nerds like us can geek out every week listening to leaders in the field chatting about what their favourite coffee is and all the cool stuff they are working on!&lt;/p&gt;
+
+&lt;p&gt;This is required listening for anyone working with data - really great sort of inside baseball stuff too that you get via tidbits here and there as you listen that really all compounds over time.&lt;/p&gt;
+
+&lt;p&gt;And also Demetrios the host is glorious!&lt;/p&gt;
+
+&lt;p&gt;I always have it at the top of podcasts and YouTube channels I recommend to anyone in data from students starting off to old timers like myself (I’m embracing it).&lt;/p&gt;
+
+&lt;p&gt;Also the site and platform is really cool too: &lt;a href=&quot;https://mlops.community/&quot;&gt;https://mlops.community/&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;p.s. i write this post after about an hour trying to find one single decent platform (except apple obviously) to leave a review to try show support for the show. In the end it was too painful so I wrote this ¯\_(ツ)_/¯&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="community" /><category term="mlops" /><category term="podcast" /><summary type="html">What a time to be alive when nerds like us can geek out every week listening to leaders in the field chatting about what their favourite coffee is and all the cool stuff they are working on!</summary></entry><entry><title type="html">The Future of Machine Learning and AI Panel Discussion - Civo Navigate Europe 23</title><link href="https://andrewm4894.com/preview/learning-gepa/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23/" rel="alternate" type="text/html" title="The Future of Machine Learning and AI Panel Discussion - Civo Navigate Europe 23" /><published>2023-11-06T00:00:00+00:00</published><updated>2023-11-06T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23/">&lt;div class=&quot;youtube-embed&quot;&gt;
+  &lt;iframe width=&quot;560&quot; height=&quot;315&quot; src=&quot;https://www.youtube.com/embed/nzrOzqz8B3U&quot; title=&quot;YouTube video player&quot; frameborder=&quot;0&quot; allow=&quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share&quot; allowfullscreen=&quot;&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="machine-learning" /><summary type="html"></summary></entry><entry><title type="html">10 Practical ML Use Cases in Observability</title><link href="https://andrewm4894.com/preview/learning-gepa/2023/10/25/10-practical-ml-use-cases-in-observability/" rel="alternate" type="text/html" title="10 Practical ML Use Cases in Observability" /><published>2023-10-25T00:00:00+00:00</published><updated>2023-10-25T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/learning-gepa/2023/10/25/10-practical-ml-use-cases-in-observability</id><content type="html" xml:base="https://andrewm4894.com/preview/learning-gepa/2023/10/25/10-practical-ml-use-cases-in-observability/">&lt;div class=&quot;youtube-embed&quot;&gt;
+  &lt;iframe width=&quot;560&quot; height=&quot;315&quot; src=&quot;https://www.youtube.com/embed/nX32fWot3XA&quot; title=&quot;YouTube video player&quot; frameborder=&quot;0&quot; allow=&quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share&quot; allowfullscreen=&quot;&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;slides-embed&quot;&gt;
+  &lt;iframe src=&quot;https://docs.google.com/presentation/d/e/2PACX-1vSnhtU6BlLLdK9ha0LGo98F_mYeFCy3aL9kgKexJM6a98BCfO2jSXAECqTTn-4vnwDpTTYGMDz4aa5b/embed?start=false&amp;amp;loop=false&amp;amp;delayms=3000&quot; title=&quot;10 Practical ML Use Cases in Observability - Google Slides&quot; allowfullscreen=&quot;true&quot; mozallowfullscreen=&quot;true&quot; webkitallowfullscreen=&quot;true&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><summary type="html"></summary></entry></feed>

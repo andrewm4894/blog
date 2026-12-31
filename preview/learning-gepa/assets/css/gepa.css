@@ -1,0 +1,364 @@
+.gepa {
+  --model: #3d6b35;
+  --model-soft: #eef5ec;
+}
+
+.gepa [hidden] {
+  display: none;
+}
+
+.gepa h2 {
+  margin-top: 3rem;
+  font-size: 1.5rem;
+}
+
+.gepa h3 {
+  font-size: 1.2rem;
+}
+
+.gepa .tab-panel > h2:first-child {
+  margin-top: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 1.6rem;
+  margin: 2rem 0;
+  border-bottom: 1px solid var(--line-strong);
+  scroll-margin-top: 1rem;
+}
+
+.tabs button {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.98rem;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--model);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs button:focus-visible,
+.tab-next button:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.tab-next {
+  margin: 2.5rem 0 0;
+}
+
+.tab-next button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tab-next button:hover {
+  border-color: var(--accent);
+}
+
+.gepa-map svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+}
+
+.gepa .cases {
+  margin: 1.2rem 0 1.8rem;
+  padding: 0;
+  list-style: none;
+}
+
+.cases li {
+  margin: 0 0 0.3rem;
+  line-height: 1.5;
+}
+
+.cases b {
+  display: inline-block;
+  width: 1.3em;
+  color: var(--model);
+}
+
+.cases span {
+  color: var(--muted);
+}
+
+.evolve {
+  margin: 1.8rem 0 1rem;
+}
+
+.evolve-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+}
+
+.evolve-controls button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.evolve-controls button[data-go="-1"] {
+  background: transparent;
+  color: var(--accent);
+}
+
+.evolve-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.evolve-controls button:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.evolve-controls span {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.evolve-step + .evolve-step {
+  margin-top: 3rem;
+}
+
+.is-stepping .evolve-step + .evolve-step {
+  margin-top: 0;
+}
+
+.gepa .evolve-step h3 {
+  margin: 0 0 0.7rem;
+}
+
+.gepa .evolve table,
+.gepa .gepa-table {
+  display: table;
+  width: 100%;
+  margin: 0 0 1rem;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.gepa .evolve th,
+.gepa .evolve td {
+  padding: 0.35rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.gepa .evolve thead th {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.gepa .evolve .is-new th,
+.gepa .evolve .is-new td {
+  background: var(--model-soft);
+}
+
+.gepa .evolve .is-pass {
+  color: var(--model);
+  font-weight: 600;
+}
+
+.gepa .evolve .is-fail {
+  color: #a33a2c;
+}
+
+.gepa .evolve .is-out {
+  color: var(--muted);
+}
+
+.skill {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--model);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.gepa .skill h4 {
+  margin: 0 0 0.5rem;
+  color: var(--model);
+  font-size: 0.95rem;
+}
+
+.gepa .skill ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill li {
+  margin: 0 0 0.2rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.skill .is-new {
+  background: var(--model-soft);
+}
+
+.gepa .gepa-table th,
+.gepa .gepa-table td {
+  padding: 0.5rem 0.4rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.gepa .gepa-table tbody th {
+  font-weight: 500;
+}
+
+.climb {
+  margin: 1.5rem 0 1rem;
+}
+
+.climb-choice {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.climb-choice button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.climb-choice button[aria-pressed="true"] {
+  border-color: var(--model);
+  background: var(--model-soft);
+  color: var(--model);
+  font-weight: 600;
+}
+
+.climb-choice button:focus-visible,
+.climb input:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.climb label {
+  display: block;
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+}
+
+.climb input {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--model);
+}
+
+.climb figure {
+  margin: 0 0 1.2rem;
+}
+
+.climb svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+}
+
+.climb circle {
+  fill: var(--model);
+  fill-opacity: 0.75;
+  stroke: #fff;
+}
+
+.climb .is-start {
+  fill: var(--text);
+}
+
+.climb figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.95rem;
+}
+
+.gepa-small {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.gepa-sources {
+  margin-top: 2.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.gepa-sources a {
+  color: inherit;
+}
+
+@media (max-width: 560px) {
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.35rem;
+    border-bottom: 0;
+  }
+
+  .tabs button {
+    margin: 0;
+    padding: 0 0.2rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: #fff;
+    font-size: 0.86rem;
+  }
+
+  .tabs button[aria-selected="true"] {
+    background: var(--model-soft);
+    color: var(--model);
+  }
+}
