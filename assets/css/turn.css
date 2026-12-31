@@ -15,6 +15,17 @@
   margin-top: 2.5rem;
 }
 
+.turn-map {
+  max-width: 600px;
+  margin: 0 0 3rem;
+}
+
+.turn-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .turn-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);

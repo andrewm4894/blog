@@ -19,6 +19,25 @@ script: /assets/js/turn.js
 
 {% assign src = "https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/" %}
 <div class="turn">
+  <figure class="turn-map">
+    <svg viewBox="0 0 480 412" role="img" aria-labelledby="map-title map-desc" font-family="IBM Plex Sans, sans-serif" font-size="15" fill="none">
+      <title id="map-title">The parts of DeepSeek Harness a turn passes through</title>
+      <desc id="map-desc">Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model's messages from it. All five parts are plugins.</desc>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+      <rect x="1" y="62" width="478" height="349" rx="10" fill="#f3f4f6" stroke="#d8dce3"/>
+      <text x="16" y="87" fill="#636b78" font-size="14">Every box in here is a plugin</text>
+      <rect x="165" y="1" width="150" height="36" rx="18" fill="#fff" stroke="#9aa2af"/><text x="240" y="24" text-anchor="middle" font-weight="600" fill="#16181d">Your message</text>
+      <rect x="16" y="104" width="448" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="130" text-anchor="middle" font-weight="600" fill="#16181d">Agent loop</text><text x="240" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.agentLoop</text>
+      <rect x="16" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="82" y="246" text-anchor="middle" font-weight="600" fill="#16181d">System prompt</text><text x="82" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.systemPrompt</text>
+      <rect x="174" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Model</text><text x="240" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.llm</text>
+      <rect x="332" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="398" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Tools</text><text x="398" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.tools</text>
+      <rect x="16" y="336" width="448" height="60" rx="6" fill="#e8f2f6" stroke="#0f5c79"/><text x="240" y="362" text-anchor="middle" font-weight="600" fill="#0f5c79">Session log</text><text x="240" y="381" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.sessions</text>
+      <g stroke="#636b78" stroke-width="1.5"><path d="M240 37V102" marker-end="url(#map-arrow)"/><path d="M82 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M240 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M398 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M161 164V334" marker-end="url(#map-arrow)"/><path d="M319 336V166" marker-end="url(#map-arrow)"/></g>
+      <g fill="#636b78" font-size="13"><text x="90" y="197">prompt</text><text x="248" y="197">request</text><text x="406" y="197">calls</text><text x="169" y="313">appends events</text><text x="327" y="313">rebuilds messages</text></g>
+    </svg>
+    <figcaption>The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop's events without changing these boxes.</figcaption>
+  </figure>
+
   <div class="turn-body" id="turn">
     <div class="turn-main">
       <div class="turn-controls" hidden>
