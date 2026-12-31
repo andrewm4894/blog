@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/pr-17/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/pr-17/" rel="alternate" type="text/html" /><updated>2026-12-31T21:16:02+00:00</updated><id>https://andrewm4894.com/preview/pr-17/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/pr-17/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/pr-17/" rel="alternate" type="text/html" /><updated>2026-12-31T21:17:37+00:00</updated><id>https://andrewm4894.com/preview/pr-17/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
 </subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
 
 
@@ -449,7 +449,7 @@
           &lt;div&gt;&lt;dt&gt;session&lt;/dt&gt;&lt;dd&gt;Holds the session log&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;tools&lt;/dt&gt;&lt;dd&gt;Registers tools and runs tool calls&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;tool-registry-native&lt;/dt&gt;&lt;dd&gt;Offers tools to the model as normal function calls&lt;/dd&gt;&lt;/div&gt;
-          &lt;div&gt;&lt;dt&gt;tool-registry-ptc&lt;/dt&gt;&lt;dd&gt;Lets the model call tools by writing a program instead&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-registry-ptc &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets the model call tools by writing a program instead&lt;/dd&gt;&lt;/div&gt;
           
         &lt;/dl&gt;
       &lt;/details&gt;
@@ -490,7 +490,7 @@
           &lt;div&gt;&lt;dt&gt;tool-fs&lt;/dt&gt;&lt;dd&gt;Tools to read, write and edit files, and view images&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;tool-fs-search&lt;/dt&gt;&lt;dd&gt;Tools to find files and search inside them&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;fs-sandbox&lt;/dt&gt;&lt;dd&gt;Keeps file changes inside the workspace&lt;/dd&gt;&lt;/div&gt;
-          &lt;div&gt;&lt;dt&gt;fs-observation-policy&lt;/dt&gt;&lt;dd&gt;Makes the model read a file before changing it&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;fs-observation-policy &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Makes the model read a file before changing it&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;tool-bash&lt;/dt&gt;&lt;dd&gt;The Bash tool, on Mac and Linux&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;tool-pwsh&lt;/dt&gt;&lt;dd&gt;The PowerShell tool, on Windows&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;bash-sandbox&lt;/dt&gt;&lt;dd&gt;Runs Bash commands in the sandbox&lt;/dd&gt;&lt;/div&gt;
@@ -633,7 +633,7 @@
         &lt;summary&gt;App plumbing &lt;span&gt;10&lt;/span&gt;&lt;/summary&gt;
         &lt;dl&gt;
           &lt;div&gt;&lt;dt&gt;plugin-manager&lt;/dt&gt;&lt;dd&gt;Installs and enables plugins&lt;/dd&gt;&lt;/div&gt;
-          &lt;div&gt;&lt;dt&gt;tool-plugin-manager&lt;/dt&gt;&lt;dd&gt;Lets an agent manage plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-plugin-manager &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets an agent manage plugins&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;config-editor&lt;/dt&gt;&lt;dd&gt;Saves and applies config changes&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;settings&lt;/dt&gt;&lt;dd&gt;Shows plugin settings as forms&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;hmr&lt;/dt&gt;&lt;dd&gt;Reloads plugins and config when files change&lt;/dd&gt;&lt;/div&gt;
@@ -641,7 +641,7 @@
           &lt;div&gt;&lt;dt&gt;typert&lt;/dt&gt;&lt;dd&gt;Stores type information for the app&apos;s API&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;typert-loader&lt;/dt&gt;&lt;dd&gt;Loads that information from each plugin&lt;/dd&gt;&lt;/div&gt;
           &lt;div&gt;&lt;dt&gt;typert-gateway&lt;/dt&gt;&lt;dd&gt;Carries calls between the UI and the harness&lt;/dd&gt;&lt;/div&gt;
-          &lt;div&gt;&lt;dt&gt;agent-preset-registry&lt;/dt&gt;&lt;dd&gt;Sets up agents from presets&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-preset-registry &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Sets up agents from presets&lt;/dd&gt;&lt;/div&gt;
           
         &lt;/dl&gt;
       &lt;/details&gt;
