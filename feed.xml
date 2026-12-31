@@ -1,5 +1,440 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T22:18:08+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
-</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T23:58:01+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">andrewm4894</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">GEPA</title><link href="https://andrewm4894.com/2026/12/31/gepa/" rel="alternate" type="text/html" title="GEPA" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/gepa</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/gepa/">&lt;div class=&quot;gepa&quot;&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/gepa-ai/gepa&quot;&gt;GEPA&lt;/a&gt; is an open-source tool that improves text by testing it. The text can be a prompt, some code or a skill, which is a file of instructions an agent reads before a kind of task. These are my notes on how it works for skills, as of 31 December 2026.&lt;/p&gt;
+
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Sections&quot; hidden&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-idea&quot; aria-controls=&quot;panel-idea&quot; data-tab=&quot;idea&quot;&gt;Idea&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-demo&quot; aria-controls=&quot;panel-demo&quot; data-tab=&quot;demo&quot;&gt;Demo&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-climbing&quot; aria-controls=&quot;panel-climbing&quot; data-tab=&quot;climbing&quot;&gt;Climbing&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-results&quot; aria-controls=&quot;panel-results&quot; data-tab=&quot;results&quot;&gt;Results&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-limits&quot; aria-controls=&quot;panel-limits&quot; data-tab=&quot;limits&quot;&gt;Limits&lt;/button&gt;
+  &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-thoughts&quot; aria-controls=&quot;panel-thoughts&quot; data-tab=&quot;thoughts&quot;&gt;Thoughts&lt;/button&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-idea&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-idea&quot;&gt;
+&lt;h2&gt;Learn from what went wrong&lt;/h2&gt;
+&lt;p&gt;The model doing the work never changes. Only its instructions do. GEPA goes round this loop until it runs out of budget:&lt;/p&gt;
+
+&lt;figure class=&quot;gepa-map&quot;&gt;
+  &lt;svg viewBox=&quot;0 0 480 352&quot; role=&quot;img&quot; aria-labelledby=&quot;gepa-map-title&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot;&gt;
+    &lt;title id=&quot;gepa-map-title&quot;&gt;A loop. Pick a version of the skill, run it on a few practice tasks, have a second model read what happened and rewrite the skill, then test the new version. If it did better it joins the pool of versions. If not, it is thrown away.&lt;/title&gt;
+    &lt;defs&gt;&lt;marker id=&quot;gepa-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+    &lt;rect x=&quot;1&quot; y=&quot;1&quot; width=&quot;478&quot; height=&quot;62&quot; rx=&quot;6&quot; fill=&quot;#eef5ec&quot; stroke=&quot;#3d6b35&quot;/&gt;
+    &lt;text x=&quot;240&quot; y=&quot;28&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#3d6b35&quot;&gt;Pool of skill versions&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;49&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#16181d&quot;&gt;each one scored on the same set of cases&lt;/text&gt;
+    &lt;g fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;&gt;&lt;rect x=&quot;1&quot; y=&quot;120&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;1&quot; y=&quot;238&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;271&quot; y=&quot;238&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;rect x=&quot;271&quot; y=&quot;120&quot; width=&quot;208&quot; height=&quot;62&quot; rx=&quot;6&quot;/&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;&lt;text x=&quot;105&quot; y=&quot;147&quot;&gt;1. Run it&lt;/text&gt;&lt;text x=&quot;105&quot; y=&quot;265&quot;&gt;2. Read what happened&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;265&quot;&gt;3. Rewrite the skill&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;147&quot;&gt;4. Run it again&lt;/text&gt;&lt;/g&gt;
+    &lt;g text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;105&quot; y=&quot;168&quot;&gt;on a few practice tasks&lt;/text&gt;&lt;text x=&quot;105&quot; y=&quot;286&quot;&gt;steps, score, feedback&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;286&quot;&gt;by a second model&lt;/text&gt;&lt;text x=&quot;375&quot; y=&quot;168&quot;&gt;on the same tasks&lt;/text&gt;&lt;/g&gt;
+    &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; fill=&quot;none&quot;&gt;&lt;path d=&quot;M105 64V118&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M105 183V236&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M210 269H269&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M375 237V184&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;path d=&quot;M375 119V65&quot; marker-end=&quot;url(#gepa-arrow)&quot;/&gt;&lt;/g&gt;
+    &lt;text x=&quot;117&quot; y=&quot;96&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;pick one&lt;/text&gt;
+    &lt;text x=&quot;363&quot; y=&quot;96&quot; text-anchor=&quot;end&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;better? keep it&lt;/text&gt;
+    &lt;text x=&quot;240&quot; y=&quot;336&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; fill=&quot;#636b78&quot;&gt;If it didn&apos;t do better, the new version is thrown away.&lt;/text&gt;
+  &lt;/svg&gt;
+&lt;/figure&gt;
+
+&lt;p&gt;Two parts of this stand out to me.&lt;/p&gt;
+
+&lt;h3&gt;The feedback is written down&lt;/h3&gt;
+&lt;p&gt;A score of 0 says something failed. It doesn&apos;t say why. GEPA also passes along the agent&apos;s steps and any written feedback, such as a failed test&apos;s output. The second model gets the current instructions, the examples and the feedback, and is &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/instruction_proposal.py#L151&quot;&gt;asked to write a new version&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h3&gt;It keeps more than one winner&lt;/h3&gt;
+&lt;p&gt;The obvious approach is to always build on the version with the best average. GEPA instead looks at each case separately and asks which versions do best on it. A version with a worse average can stay if it&apos;s the only one that gets some hard case right. This is called Pareto selection. GEPA is short for Genetic-Pareto.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;demo&quot;&gt;Next: Demo&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the GEPA paper&lt;/a&gt; (section 3 and algorithm 1), &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/instruction_proposal.py#L151&quot;&gt;the rewriting prompt&lt;/a&gt; and &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/acceptance.py&quot;&gt;the rule for keeping a version&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-demo&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-demo&quot;&gt;
+&lt;h2&gt;Teach a shop&apos;s agent about refunds&lt;/h2&gt;
+&lt;p&gt;An online shop has an agent that answers refund requests. Every version of its skill is checked on four cases:&lt;/p&gt;
+&lt;ul class=&quot;cases&quot;&gt;
+  &lt;li&gt;&lt;b&gt;A&lt;/b&gt; Arrived broken, bought last week. &lt;span&gt;Refund it.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;B&lt;/b&gt; Changed their mind after 45 days. &lt;span&gt;Say no.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;C&lt;/b&gt; Stopped working after 45 days. &lt;span&gt;Refund it.&lt;/span&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;D&lt;/b&gt; Gave no order number. &lt;span&gt;Ask for it.&lt;/span&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;div class=&quot;evolve&quot; id=&quot;evolve&quot;&gt;
+  &lt;div class=&quot;evolve-controls&quot; hidden&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+    &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+    &lt;span aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;1. Start with a vague skill&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 1 says yes to everyone. That&apos;s right for A and C, and wrong for B and D.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 1 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;2. Add a time limit&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Feedback from a practice run: “This customer had changed their mind after two months. The limit is 30 days.” The new rule fixes B, but it breaks C.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 2 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;Only refund within 30 days.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;3. Build on version 2&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;40%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;60%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 3 also asks for a missing order number. It has the best total, but only version 1 passes C. So GEPA drops version 2 and keeps version 1 in play.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 3 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li&gt;Only refund within 30 days.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If there&apos;s no order number, ask for it first.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;4. Go back to version 1&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;4&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;50%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Say version 1 gets picked this time. Starting from there, the model writes a rule that treats faults and changed minds differently. Now versions 3 and 4 each win a case the other loses.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 4 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+  &lt;section class=&quot;evolve-step&quot;&gt;
+    &lt;h3&gt;5. Build on version 4&lt;/h3&gt;
+    &lt;table&gt;
+      &lt;thead&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot; rowspan=&quot;2&quot;&gt;Version&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;4&quot;&gt;Cases&lt;/th&gt;&lt;th scope=&quot;colgroup&quot; colspan=&quot;2&quot;&gt;Chance of being picked next&lt;/th&gt;&lt;/tr&gt;
+        &lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;A&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;B&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;C&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;D&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Best average&lt;/th&gt;&lt;/tr&gt;
+      &lt;/thead&gt;
+      &lt;tbody&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;1&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;2&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;3&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr&gt;
+          &lt;th scope=&quot;row&quot;&gt;4&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-fail&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;fail&quot;&gt;✗&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+          &lt;td class=&quot;is-out&quot;&gt;0%&lt;/td&gt;
+        &lt;/tr&gt;
+        &lt;tr class=&quot;is-new&quot;&gt;
+          &lt;th scope=&quot;row&quot;&gt;5&lt;/th&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td class=&quot;is-pass&quot;&gt;&lt;span role=&quot;img&quot; aria-label=&quot;pass&quot;&gt;✓&lt;/span&gt;&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+          &lt;td&gt;100%&lt;/td&gt;
+        &lt;/tr&gt;
+        
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+    &lt;p&gt;Version 4 gets picked, and feedback about a missing order number adds the last rule. Version 5 passes all four.&lt;/p&gt;
+    &lt;div class=&quot;skill&quot;&gt;
+      &lt;h4&gt;Version 5 of the skill&lt;/h4&gt;
+      &lt;ul&gt;&lt;li&gt;Help the customer with their refund request.&lt;/li&gt;&lt;li&gt;If the item is faulty, refund it however old it is. If they changed their mind, the limit is 30 days.&lt;/li&gt;&lt;li class=&quot;is-new&quot;&gt;If there&apos;s no order number, ask for it first.&lt;/li&gt;&lt;/ul&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+  
+&lt;/div&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;The shop, the skill and the passes and fails are made up. The chances come from running GEPA&apos;s own selection code on them. If two versions tie, “best average” picks the older one. GEPA&apos;s chance depends on how many cases a version wins or ties, after dropping versions the others already cover.&lt;/p&gt;
+
+&lt;h2&gt;What the last column misses&lt;/h2&gt;
+&lt;p&gt;At step 3, always picking the best average would mean only ever editing version 3. Its 30-day rule is exactly what makes it fail C. An edit to version 3 could still fix that. But version 1 already gets C right, and GEPA gives it a 40% chance of being the next one to build on.&lt;/p&gt;
+&lt;p&gt;In the paper, the practice tasks that produce the feedback are kept separate from the cases used for scoring. The model doing the rewriting never sees the scoring cases.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;climbing&quot;&gt;Next: Climbing&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gepa_utils.py&quot;&gt;how a version is picked&lt;/a&gt;, &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/candidate_selector.py&quot;&gt;the best-average option&lt;/a&gt; and &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (section 3.1 and algorithm 2).&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-climbing&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-climbing&quot;&gt;
+&lt;h2&gt;What is it climbing?&lt;/h2&gt;
+&lt;p&gt;The score on a set of tasks. That can be a benchmark, or any tasks you can mark. You split them into three:&lt;/p&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Practice.&lt;/b&gt; The rewriting model reads what went wrong on these.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Validation.&lt;/b&gt; These score each version and decide which ones to build on.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Test.&lt;/b&gt; You leave these alone until the end, to check that the gain is real.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The last group matters because GEPA is climbing the score, which isn&apos;t quite the same as being good at the job. The winner was picked for its validation score, so that number will look a bit better than it should.&lt;/p&gt;
+
+&lt;h2&gt;When does it take a step?&lt;/h2&gt;
+&lt;p&gt;A rewrite runs on the same few practice tasks as the version it came from, 3 by default. It has to score higher in total to be kept. A tie is thrown away.&lt;/p&gt;
+&lt;p&gt;It only has to beat its own parent, not the best version so far. That&apos;s how version 2 got into the pool in the demo, with the same two passes as version 1.&lt;/p&gt;
+
+&lt;h2&gt;Two hills&lt;/h2&gt;
+&lt;p&gt;Think of every possible skill as a spot on this line, with its average score as the height. The left hill is a skill that&apos;s good at one kind of case. The right hill is good at both. The climb starts in between, where the nearest way up is left.&lt;/p&gt;
+
+&lt;div class=&quot;climb&quot; id=&quot;climb&quot;&gt;
+  &lt;div class=&quot;climb-controls&quot; hidden&gt;
+    &lt;div class=&quot;climb-choice&quot; role=&quot;group&quot; aria-label=&quot;How the next version is picked&quot;&gt;
+      &lt;button type=&quot;button&quot; data-strategy=&quot;best&quot; aria-pressed=&quot;false&quot;&gt;Always the best&lt;/button&gt;&lt;button type=&quot;button&quot; data-strategy=&quot;gepa&quot; aria-pressed=&quot;false&quot;&gt;GEPA&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;label&gt;Rewrites tried: &lt;output&gt;30&lt;/output&gt;
+      &lt;input type=&quot;range&quot; min=&quot;0&quot; max=&quot;30&quot; value=&quot;30&quot;&gt;&lt;/label&gt;
+  &lt;/div&gt;
+  
+  &lt;figure data-strategy=&quot;best&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 246&quot; role=&quot;img&quot; aria-label=&quot;Always the best: after 30 rewrites the best version scores 40 out of 100.&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14&quot;&gt;
+      &lt;path d=&quot;M10.0 200.5 L14.6 198.3 L19.2 195.8 L23.8 193.0 L28.4 190.0 L33.0 186.8 L37.6 183.4 L42.2 179.7 L46.8 175.9 L51.4 171.9 L56.0 167.7 L60.6 163.5 L65.2 159.2 L69.8 154.9 L74.4 150.7 L79.0 146.6 L83.6 142.6 L88.2 138.9 L92.8 135.4 L97.4 132.3 L102.0 129.6 L106.6 127.2 L111.2 125.4 L115.8 124.1 L120.4 123.3 L125.0 123.0 L129.6 123.2 L134.2 124.0 L138.8 125.3 L143.4 127.2 L148.0 129.4 L152.6 132.1 L157.2 135.2 L161.8 138.6 L166.4 142.2 L171.0 146.1 L175.6 150.1 L180.2 154.1 L184.8 158.2 L189.4 162.2 L194.0 166.1 L198.6 169.9 L203.2 173.4 L207.8 176.7 L212.4 179.6 L217.0 182.2 L221.6 184.5 L226.2 186.3 L230.8 187.7 L235.4 188.7 L240.0 189.2 L244.6 189.2 L249.2 188.8 L253.8 186.0 L258.4 181.5 L263.0 176.5 L267.6 171.1 L272.2 165.1 L276.8 158.7 L281.4 151.8 L286.0 144.4 L290.6 136.8 L295.2 128.7 L299.8 120.4 L304.4 112.0 L309.0 103.4 L313.6 94.8 L318.2 86.4 L322.8 78.1 L327.4 70.2 L332.0 62.7 L336.6 55.8 L341.2 49.6 L345.8 44.1 L350.4 39.5 L355.0 35.8 L359.6 33.2 L364.2 31.5 L368.8 31.0 L373.4 31.5 L378.0 33.2 L382.6 35.8 L387.2 39.5 L391.8 44.1 L396.4 49.6 L401.0 55.8 L405.6 62.7 L410.2 70.2 L414.8 78.1 L419.4 86.4 L424.0 94.8 L428.6 103.4 L433.2 112.0 L437.8 120.4 L442.4 128.7 L447.0 136.8 L451.6 144.4 L456.2 151.8 L460.8 158.7 L465.4 165.1 L470.0 171.1&quot; fill=&quot;none&quot; stroke=&quot;#9aa2af&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g text-anchor=&quot;middle&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;125&quot; y=&quot;238&quot;&gt;good at one kind&lt;/text&gt;&lt;text x=&quot;369&quot; y=&quot;238&quot;&gt;good at both&lt;/text&gt;&lt;/g&gt;
+      &lt;circle class=&quot;is-start&quot; data-n=&quot;0&quot; data-score=&quot;14&quot; cx=&quot;217.0&quot; cy=&quot;182.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;2&quot; data-score=&quot;32&quot; cx=&quot;165.6&quot; cy=&quot;141.6&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;3&quot; data-score=&quot;39&quot; cx=&quot;140.6&quot; cy=&quot;126.0&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;6&quot; data-score=&quot;39&quot; cx=&quot;137.9&quot; cy=&quot;125.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;12&quot; data-score=&quot;39&quot; cx=&quot;114.1&quot; cy=&quot;124.5&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;26&quot; data-score=&quot;40&quot; cx=&quot;117.1&quot; cy=&quot;123.8&quot; r=&quot;6&quot;/&gt;
+      &lt;text x=&quot;217.0&quot; y=&quot;204.2&quot; text-anchor=&quot;middle&quot; fill=&quot;#16181d&quot;&gt;start&lt;/text&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;&lt;b&gt;Always the best.&lt;/b&gt; &lt;span&gt;After 30 rewrites it has kept 5 of them. The best scores 40 out of 100.&lt;/span&gt;&lt;/figcaption&gt;
+  &lt;/figure&gt;
+  
+  &lt;figure data-strategy=&quot;gepa&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 246&quot; role=&quot;img&quot; aria-label=&quot;GEPA: after 30 rewrites the best version scores 80 out of 100.&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14&quot;&gt;
+      &lt;path d=&quot;M10.0 200.5 L14.6 198.3 L19.2 195.8 L23.8 193.0 L28.4 190.0 L33.0 186.8 L37.6 183.4 L42.2 179.7 L46.8 175.9 L51.4 171.9 L56.0 167.7 L60.6 163.5 L65.2 159.2 L69.8 154.9 L74.4 150.7 L79.0 146.6 L83.6 142.6 L88.2 138.9 L92.8 135.4 L97.4 132.3 L102.0 129.6 L106.6 127.2 L111.2 125.4 L115.8 124.1 L120.4 123.3 L125.0 123.0 L129.6 123.2 L134.2 124.0 L138.8 125.3 L143.4 127.2 L148.0 129.4 L152.6 132.1 L157.2 135.2 L161.8 138.6 L166.4 142.2 L171.0 146.1 L175.6 150.1 L180.2 154.1 L184.8 158.2 L189.4 162.2 L194.0 166.1 L198.6 169.9 L203.2 173.4 L207.8 176.7 L212.4 179.6 L217.0 182.2 L221.6 184.5 L226.2 186.3 L230.8 187.7 L235.4 188.7 L240.0 189.2 L244.6 189.2 L249.2 188.8 L253.8 186.0 L258.4 181.5 L263.0 176.5 L267.6 171.1 L272.2 165.1 L276.8 158.7 L281.4 151.8 L286.0 144.4 L290.6 136.8 L295.2 128.7 L299.8 120.4 L304.4 112.0 L309.0 103.4 L313.6 94.8 L318.2 86.4 L322.8 78.1 L327.4 70.2 L332.0 62.7 L336.6 55.8 L341.2 49.6 L345.8 44.1 L350.4 39.5 L355.0 35.8 L359.6 33.2 L364.2 31.5 L368.8 31.0 L373.4 31.5 L378.0 33.2 L382.6 35.8 L387.2 39.5 L391.8 44.1 L396.4 49.6 L401.0 55.8 L405.6 62.7 L410.2 70.2 L414.8 78.1 L419.4 86.4 L424.0 94.8 L428.6 103.4 L433.2 112.0 L437.8 120.4 L442.4 128.7 L447.0 136.8 L451.6 144.4 L456.2 151.8 L460.8 158.7 L465.4 165.1 L470.0 171.1&quot; fill=&quot;none&quot; stroke=&quot;#9aa2af&quot; stroke-width=&quot;2&quot;/&gt;
+      &lt;g text-anchor=&quot;middle&quot; fill=&quot;#636b78&quot;&gt;&lt;text x=&quot;125&quot; y=&quot;238&quot;&gt;good at one kind&lt;/text&gt;&lt;text x=&quot;369&quot; y=&quot;238&quot;&gt;good at both&lt;/text&gt;&lt;/g&gt;
+      &lt;circle class=&quot;is-start&quot; data-n=&quot;0&quot; data-score=&quot;14&quot; cx=&quot;217.0&quot; cy=&quot;182.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;2&quot; data-score=&quot;27&quot; cx=&quot;178.6&quot; cy=&quot;152.7&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;3&quot; data-score=&quot;33&quot; cx=&quot;163.7&quot; cy=&quot;140.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;5&quot; data-score=&quot;31&quot; cx=&quot;168.3&quot; cy=&quot;143.8&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;7&quot; data-score=&quot;36&quot; cx=&quot;151.5&quot; cy=&quot;131.4&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;8&quot; data-score=&quot;25&quot; cx=&quot;277.6&quot; cy=&quot;157.5&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;9&quot; data-score=&quot;40&quot; cx=&quot;129.5&quot; cy=&quot;123.2&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;10&quot; data-score=&quot;67&quot; cx=&quot;332.9&quot; cy=&quot;61.3&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;17&quot; data-score=&quot;40&quot; cx=&quot;122.5&quot; cy=&quot;123.1&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;19&quot; data-score=&quot;76&quot; cx=&quot;348.5&quot; cy=&quot;41.3&quot; r=&quot;6&quot;/&gt;&lt;circle class=&quot;&quot; data-n=&quot;29&quot; data-score=&quot;80&quot; cx=&quot;366.6&quot; cy=&quot;31.1&quot; r=&quot;6&quot;/&gt;
+      &lt;text x=&quot;217.0&quot; y=&quot;204.2&quot; text-anchor=&quot;middle&quot; fill=&quot;#16181d&quot;&gt;start&lt;/text&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;&lt;b&gt;GEPA.&lt;/b&gt; &lt;span&gt;After 30 rewrites it has kept 10 of them. The best scores 80 out of 100.&lt;/span&gt;&lt;/figcaption&gt;
+  &lt;/figure&gt;
+  
+&lt;/div&gt;
+&lt;p&gt;In this run, always building on the best version climbs the left hill and gets stuck, because every small change from the top is a step down. GEPA climbs the left hill too. But the starting version is still the best one it has on the second kind of case, so it keeps going back to it, and one of those tries lands on the right hill.&lt;/p&gt;
+
+&lt;p&gt;Each one was run 1,000 times. GEPA&apos;s way reached the higher hill in 810 runs, and always picking the best reached it in 265.&lt;/p&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;The hills are made up and shaped to show this problem, so the counts say nothing about real tasks. GEPA&apos;s own code picks the next version. The rewrites here are random small steps, scored exactly. In real use a model writes them, so they can be bigger and better aimed.&lt;/p&gt;
+
+&lt;h2&gt;Where it can slip&lt;/h2&gt;
+&lt;p&gt;Three tasks is a small test. If the agent does something different each time, a worse rewrite can get through by luck. The validation score should catch many of those. But a good rewrite that has a bad run is thrown away, and nothing checks it again.&lt;/p&gt;
+&lt;p&gt;At the end you get one skill: the version with the best validation average. Keeping several winners is only for the search.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;results&quot;&gt;Next: Results&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (algorithms 1 and 2, section 4), &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/strategies/acceptance.py&quot;&gt;the rule for keeping a version&lt;/a&gt; and &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gepa_utils.py&quot;&gt;how a version is picked&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-results&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-results&quot;&gt;
+&lt;h2&gt;Does keeping several winners help?&lt;/h2&gt;
+&lt;p&gt;The paper tested this by changing only how the next version is picked. These are average scores over four benchmarks, using a small model, Qwen3 8B:&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;How the next version is picked&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Score&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;No optimization&lt;/th&gt;&lt;td&gt;48.84&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Always the best average&lt;/th&gt;&lt;td&gt;54.89&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;GEPA&apos;s way&lt;/th&gt;&lt;td&gt;61.28&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h2&gt;Is it better than training the model?&lt;/h2&gt;
+&lt;p&gt;The paper also compares GEPA with GRPO, a kind of reinforcement learning that changes the model itself. GEPA scored higher on five of six benchmarks. It used about 3,900 runs on average, against 24,000 for GRPO. GRPO won on AIME, a set of maths problems, by 38 to 32.&lt;/p&gt;
+
+&lt;h2&gt;Does it work for skills?&lt;/h2&gt;
+&lt;p&gt;GEPA&apos;s authors built &lt;a href=&quot;https://github.com/gepa-ai/gepa/blob/787d151907eaed16c68385b7e00fefbb2b8cf937/src/gepa/gskill/README.md&quot;&gt;gskill&lt;/a&gt;, which uses GEPA to write a skill for one code repository. It learned from bug-fixing tasks done by a simple agent with a small model, gpt-5-mini. Then they gave the finished skills to Claude Code, a different agent with different models.&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Claude Code on&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Tasks passed&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;Average time&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bleve, Haiku 4.5&lt;/th&gt;&lt;td&gt;79.3% → 98.3%&lt;/td&gt;&lt;td&gt;173s → 142s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Bleve, Sonnet 4.5&lt;/th&gt;&lt;td&gt;94.8% → 100%&lt;/td&gt;&lt;td&gt;285s → 169s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jinja, Haiku 4.5&lt;/th&gt;&lt;td&gt;93.9% → 100%&lt;/td&gt;&lt;td&gt;177s → 148s&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Jinja, Sonnet 4.5&lt;/th&gt;&lt;td&gt;100% → 98.5%&lt;/td&gt;&lt;td&gt;254s → 225s&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+&lt;p class=&quot;gepa-small&quot;&gt;Without the skill → with it. Bleve and Jinja are the two repositories tested. The numbers are from the charts in the authors&apos; post. Its introduction gives slightly different ones for Haiku.&lt;/p&gt;
+&lt;p&gt;So a skill learned with a cheap model can help a stronger one. Where the stronger model was already passing nearly everything, the main gain was time.&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;limits&quot;&gt;Next: Limits&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Sources: &lt;a href=&quot;https://arxiv.org/abs/2507.19457v2&quot;&gt;the paper&lt;/a&gt; (tables 1 and 3) and &lt;a href=&quot;https://gepa.dev/blog/2026/02/18/automatically-learning-skills-for-coding-agents/&quot;&gt;the authors&apos; post about gskill&lt;/a&gt;.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-limits&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-limits&quot;&gt;
+&lt;h2&gt;It learns whatever you score&lt;/h2&gt;
+&lt;p&gt;Go back to the shop, and suppose the only cases were people asking for refunds they shouldn&apos;t get. “Refuse every refund” would get full marks. GEPA would have no reason to look further.&lt;/p&gt;
+&lt;p&gt;The cases have to pull in both directions. A and C are there to catch a skill that says no too often, and B is there to catch one that says yes too often. Writing good cases and useful feedback looks like the hard part to me.&lt;/p&gt;
+
+&lt;h2&gt;What the skill results don&apos;t show&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Small tests.&lt;/b&gt; Each repository had about 60 test tasks, so Jinja&apos;s drop from 100% to 98.5% is about one task. The post doesn&apos;t say how many times each test was repeated.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Same repository.&lt;/b&gt; The skills moved to new tasks, models and agents. They weren&apos;t tried on a different repository.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Simpler tasks.&lt;/b&gt; The bugs were generated by a tool. The authors say the tasks are “on the simpler side”, and that some of the advice suits this kind of bug-fixing more than coding in general.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;Still open&lt;/h2&gt;
+&lt;p&gt;If a new rule fixes three failures you already knew about, which unseen task would show that it&apos;s good advice and not just a patch for those three?&lt;/p&gt;
+&lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;thoughts&quot;&gt;Next: Thoughts&lt;/button&gt;&lt;/p&gt;
+&lt;p class=&quot;gepa-small gepa-sources&quot;&gt;Source: &lt;a href=&quot;https://gepa.dev/blog/2026/02/18/automatically-learning-skills-for-coding-agents/&quot;&gt;the authors&apos; post about gskill&lt;/a&gt;. The refund example is mine.&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;tab-panel&quot; id=&quot;panel-thoughts&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-thoughts&quot;&gt;
+&lt;p&gt;Some loosely held thoughts from reading about this. They&apos;re more about benchmarks in general than GEPA, and I could easily change my mind.&lt;/p&gt;
+
+&lt;h2&gt;Isn&apos;t this just training AUC?&lt;/h2&gt;
+&lt;p&gt;I keep coming back to this one. If you improve a skill against a benchmark, the benchmark starts to look like training data. Quoting its score afterwards feels a lot like quoting the AUC on the data you trained on. Roughly, the pieces line up like this:&lt;/p&gt;
+&lt;table class=&quot;gepa-table&quot;&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th scope=&quot;col&quot;&gt;Training a model&lt;/th&gt;&lt;th scope=&quot;col&quot;&gt;GEPA&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Training set&lt;/th&gt;&lt;td&gt;Practice tasks&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Validation set&lt;/th&gt;&lt;td&gt;The tasks that pick the winner&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Test set&lt;/th&gt;&lt;td&gt;Tasks it never touches&lt;/td&gt;&lt;/tr&gt;
+    &lt;tr&gt;&lt;th scope=&quot;row&quot;&gt;Weights&lt;/th&gt;&lt;td&gt;The text of the skill&lt;/td&gt;&lt;/tr&gt;
+  &lt;/tbody&gt;
+&lt;/table&gt;
+
+&lt;h2&gt;Does holding some back fix it?&lt;/h2&gt;
+&lt;p&gt;Partly, I think. But I&apos;d still be a bit dubious if the held-out set is more of the same synthetic tasks. It shows the skill works on new tasks from the same recipe. It doesn&apos;t show that the recipe looks anything like real use.&lt;/p&gt;
+
+&lt;h2&gt;Maybe the data matters more than the optimizer&lt;/h2&gt;
+&lt;p&gt;The gap that seems huge to me is between how benchmark data gets made and what turns up in real use. Real inputs are messier, the mix of easy and hard cases is different, and both keep changing. I don&apos;t see how a better optimizer closes that gap. It might just get you up the wrong hill faster.&lt;/p&gt;
+
+&lt;h2&gt;Where I run into this&lt;/h2&gt;
+&lt;p&gt;At PostHog I work on &lt;a href=&quot;https://posthog.com/blog/what-is-a-scout&quot;&gt;scouts&lt;/a&gt;. They&apos;re agents that look through a project&apos;s data on a schedule and &lt;a href=&quot;https://posthog.com/docs/self-driving/scouts&quot;&gt;write a report&lt;/a&gt; when they find something worth telling you.&lt;/p&gt;
+&lt;p&gt;We test them offline on made-up projects. Some have a problem to find. In others the right answer is to stay quiet, which is the refund lesson from the Limits tab again: without those, a scout that always files a report would look great.&lt;/p&gt;
+&lt;p&gt;I&apos;d like to try GEPA on the instructions for our general scout. But a made-up project tends to be tidy, with a problem somebody planted. A real one has half-broken tracking, odd event names and several things going on at once. And the offline score asks whether the scout found the planted problem, when what I care about is whether anyone did something with the report.&lt;/p&gt;
+
+&lt;h2&gt;Where I lean for now&lt;/h2&gt;
+&lt;p&gt;I still lean towards online A/B/C tests as the gold standard, judged on real outcomes. Did the thing the agent did turn out to be useful to someone?&lt;/p&gt;
+&lt;p&gt;Benchmarks still seem useful to me. Online tests are slow and need a lot of traffic, so a benchmark could weed out the bad versions first. So I&apos;d probably let GEPA suggest a version to test, and leave picking the winner to the online test.&lt;/p&gt;
+&lt;/div&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">GEPA is an open-source tool that improves text by testing it. The text can be a prompt, some code or a skill, which is a file of instructions an agent reads before a kind of task. These are my notes on how it works for skills, as of 31 December 2026.</summary></entry><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
 
 
 &lt;div class=&quot;turn&quot;&gt;
@@ -1195,65 +1630,4 @@ sorted(by_hour.items())&lt;/code&gt;&lt;/pre&gt;
 
 &lt;div class=&quot;slides-embed&quot;&gt;
   &lt;iframe src=&quot;https://docs.google.com/presentation/d/e/2PACX-1vSnhtU6BlLLdK9ha0LGo98F_mYeFCy3aL9kgKexJM6a98BCfO2jSXAECqTTn-4vnwDpTTYGMDz4aa5b/embed?start=false&amp;amp;loop=false&amp;amp;delayms=3000&quot; title=&quot;10 Practical ML Use Cases in Observability - Google Slides&quot; allowfullscreen=&quot;true&quot; mozallowfullscreen=&quot;true&quot; webkitallowfullscreen=&quot;true&quot;&gt;&lt;/iframe&gt;
-&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><summary type="html"></summary></entry><entry><title type="html">Malloy seems petty cool…</title><link href="https://andrewm4894.com/2023/07/01/malloy-seems-petty-cool/" rel="alternate" type="text/html" title="Malloy seems petty cool…" /><published>2023-07-01T00:00:00+00:00</published><updated>2023-07-01T00:00:00+00:00</updated><id>https://andrewm4894.com/2023/07/01/malloy-seems-petty-cool</id><content type="html" xml:base="https://andrewm4894.com/2023/07/01/malloy-seems-petty-cool/">&lt;p&gt;I discovered &lt;a href=&quot;https://github.com/malloydata/malloy&quot;&gt;Malloy&lt;/a&gt; recently in &lt;a href=&quot;https://youtu.be/zmmJgwc3oPI&quot;&gt;this great talk&lt;/a&gt;, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (&lt;a href=&quot;https://www.linkedin.com/in/lloydtabb/&quot;&gt;looker founder&lt;/a&gt; who seems to really know his stuff).&lt;/p&gt;
-
-&lt;p&gt;So I decided to try get going with it in as minimal a way as possible using everyone’s favourite dataset.&lt;/p&gt;
-
-&lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/learn-malloy&quot;&gt;https://github.com/andrewm4894/learn-malloy&lt;/a&gt;&lt;/p&gt;
-
-&lt;p&gt;To get going all you need to do is:&lt;/p&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;install &lt;a href=&quot;https://marketplace.visualstudio.com/items?itemName=malloydata.malloy-vscode&quot;&gt;malloy vscode extension&lt;/a&gt;&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;that’s pretty much it, each .malloy or .malloynb file will make it obvious how to run queries or run usual notebook style flow.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;id-moving-parts&quot;&gt;Moving parts&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;a &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.source.malloy&quot;&gt;source object&lt;/a&gt; defining some sort of data connection (in this case just a local csv) and, optionally, some additional measures and dimensions.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;some &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.queries.malloy&quot;&gt;queries&lt;/a&gt; against a source. This is where i think it essentially becomes a sort of &lt;a href=&quot;https://en.wikipedia.org/wiki/Domain-specific_language&quot;&gt;DSL&lt;/a&gt; (and more) on top of SQL.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;optionally some &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.styles.json&quot;&gt;style objects&lt;/a&gt; that can help map queries to output visualisations. This is what’s behind the magic of some of the default visualizations in the cool demos &lt;a href=&quot;https://github.com/malloydata/try-malloy&quot;&gt;here&lt;/a&gt;.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;even the ability to bring it all together into a familiar &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.notebook.malloynb&quot;&gt;notebook&lt;/a&gt; experience.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;id-initial-thoughts&quot;&gt;Initial thoughts&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;Seems like a really interesting project and idea (no doubt a lot has been learned from look.ml and those learnings will be baked into this project).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Seems to have a lot of the abstractions right imo - feels natural in some sense while also still quite flexible.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;I was able to just guess about 70% of what I wanted or expected when writing some example queries.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Can’t wait until I can use this natively in something like BigQuery UI and easily share results of analysis with co-workers.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Seem to be a cool use case for duckdb in my csv example - need to learn more how that’s all working.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;I could see this becoming a nice standard way to package up and share analysis type projects with bosses and colleagues in a way that they can easily then play with, customize and build on if they have follow on questions - so i no longer become the bottleneck - great!&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Could also see this be quite a useful tool to translate and define business questions with stakeholders without having to show them any sql!&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;One of my hot takes over last few years was that SQL is the new excel, but maybe Malloy could also be the new excel.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry></feed>
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><summary type="html"></summary></entry></feed>
