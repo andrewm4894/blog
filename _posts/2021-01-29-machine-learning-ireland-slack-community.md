@@ -35,4 +35,4 @@ anyway **tl dr**; join the slack maaan! https://join.slack.com/t/machine-learnin
 
 update: i also made a meetup page, mainly as a sort of place to direct people and seo.
 
-https://www.meetup.com/machine-learning-ireland-slack-community/
+<https://www.meetup.com/machine-learning-ireland-slack-community/>

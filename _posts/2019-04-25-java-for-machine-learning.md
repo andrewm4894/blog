@@ -18,7 +18,7 @@ Decided to stick down in here some resources i found very useful as i found i st
 
 <figcaption>
 
-https://youtu.be/Bop4rr6sUQo
+{% include youtube.html id="Bop4rr6sUQo" %}
 
 </figcaption>
 

@@ -40,7 +40,7 @@ Below shows the imports and all the parameters for this example, you should be a
 
 _Note: There is a_ [_Pipfile here_](https://github.com/andrewm4894/keras_learn/blob/master/Pipfile) _that shows the Python libraries needed. If you are not familiar, you should really check out_ [_pipenv_](https://pipenv.readthedocs.io/en/latest/basics/https://pipenv.readthedocs.io/en/latest/basics/)_, its really useful once you play with it a bit._
 
-https://gist.github.com/andrewm4894/4540e23d86fa02859191a38998661849#file-keras\_lstm\_multi\_imports\_and\_params-py
+{% include gist.html user="andrewm4894" id="4540e23d86fa02859191a38998661849" %}
 
 ## Fake Data!
 
@@ -62,7 +62,7 @@ Then we will make a copy of this normal data and inject in some random noise at 
 
 So this ‘broken’ data is the data that we should see the model struggle with in terms of prediction error. It’s this error (aggregated and summarized in some way, e.g. turned into a z-score) that you could then use to drive an anomaly score (you could also use loss from the continually re-training on new data whereby the training loss should initially spike once the broken data comes into the system but over time the training would then adapt the model to the new data).
 
-https://gist.github.com/andrewm4894/417f54744ccf1e8a909c9e373abd21fd#file-keras\_lstm\_multi\_generate\_fake\_data\_normal-py
+{% include gist.html user="andrewm4894" id="417f54744ccf1e8a909c9e373abd21fd" %}
 
 This gives us our normal-ish real word looking data that we will use to train the model.
 
@@ -80,7 +80,7 @@ This gives us our normal-ish real word looking data that we will use to train th
 
 To make our ‘broken’ data (called data\_new in the code) i lazily just copy the ‘normal’ data but mess up a segment of it with some random noise.
 
-https://gist.github.com/andrewm4894/62174bbf299ecb36cada254314290644#file-keras\_lstm\_multi\_generate\_fake\_data\_broken-py
+{% include gist.html user="andrewm4894" id="62174bbf299ecb36cada254314290644" %}
 
 And so below we can see our ‘broken’ data. I’ve set the broken segment to be quite wide here and its very obvious the broken data is totally different. The hope is that in reality the model once trained would be good at picking up much more nuanced changes in the data that are less obvious to the human eye.
 
@@ -110,21 +110,21 @@ I’ve built some helper functions to make life easier in the example notebook. 
 - **df\_out\_add\_errors()** : This function adds errors and error aggregation columns to the main df\_out dataframe which stores all the predictions and errors for each original row of data.
 - **yhat\_to\_df\_out()** : This function take’s in the model formatted training data and model formatted prediction outputs and wraps all the above functions to make a nice little “df\_out” dataframe that has everything we want in it and is one row one observation so lines up more naturally with the original data.
 
-https://gist.github.com/andrewm4894/58179c6e240163a45dc2acff1843f7f2#file-keras\_lstm\_multi\_helper\_functions-py
+{% include gist.html user="andrewm4894" id="58179c6e240163a45dc2acff1843f7f2" %}
 
 ## Build & Train The Model
 
 Below code builds the model, trains it and also calls predict on all the training data be able to get errors on the original ‘normal’ training data.
 
-https://gist.github.com/andrewm4894/48fa72cf730eead43f3ce54cdb3842cb#file-keras\_lstm\_multi\_build\_and\_train-py
+{% include gist.html user="andrewm4894" id="48fa72cf730eead43f3ce54cdb3842cb" %}
 
 We then call our “do everything” yhat\_to\_df\_out() function on the training data and the predictions from the model.
 
-https://gist.github.com/andrewm4894/9b8c108661fc640325f6be774a0a1861#file-keras\_lstm\_multi\_make\_df\_out-py
+{% include gist.html user="andrewm4894" id="9b8c108661fc640325f6be774a0a1861" %}
 
 Now we can plot lots of things from df\_out. For example here are the errors averaged across all five features are each timestep prediction horizon.
 
-https://gist.github.com/andrewm4894/50bf96cc87ac37079c55516f4068a4b6#file-keras\_lstm\_multi\_plot\_error\_avg-py
+{% include gist.html user="andrewm4894" id="50bf96cc87ac37079c55516f4068a4b6" %}
 
 ![](/assets/images/2019-09-09-multi-variate-multi-step-lstm-for-anomaly-detection/1_6HBimTV7Bete2b2_iB9gTw.jpeg)
 
@@ -138,7 +138,7 @@ If we look at the standard deviation of our errors in a similar way, we can see 
 
 So now that we have our model trained on our ‘normal’ data we can use it to see how well it does at predicting our new ‘broken’ data.
 
-https://gist.github.com/andrewm4894/fdb8ac2b8e8624e2a13e84b399f0faa1#file-keras\_lstm\_multi\_build\_and\_train\_new\_broken\_data-py
+{% include gist.html user="andrewm4894" id="fdb8ac2b8e8624e2a13e84b399f0faa1" %}
 
 <figure>
 

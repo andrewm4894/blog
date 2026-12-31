@@ -27,6 +27,6 @@ don't mind if i do
 
 Here is a thing i helped build in work that i'm fairly happy with:
 
-https://www.linkedin.com/posts/andrewm4894\_netdata-introducing-our-first-netdata-cloud-activity-6712008465574887424-SlIr
+<https://www.linkedin.com/posts/andrewm4894_netdata-introducing-our-first-netdata-cloud-activity-6712008465574887424-SlIr>
 
 Now, onto the next thing!

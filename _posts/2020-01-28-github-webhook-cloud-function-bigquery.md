@@ -29,11 +29,11 @@ We start by leveraging [this Serverless example](https://serverless.com/examples
 
 In a folder where we want the code to live we run the below to install Serverless if needed, and pull down the _google-python-simple-http-endpoint_ template and save it into a new Serverless project called _handle-github-events_.
 
-https://gist.github.com/andrewm4894/46d292132ed99d99937e3e3558fb78d3
+{% include gist.html user="andrewm4894" id="46d292132ed99d99937e3e3558fb78d3" %}
 
 The approach i am taking also depends on using a .env file to handle secrets and enviornmental variables so we also need to install the [serverless-dotenv-plugin](https://serverless.com/plugins/serverless-dotenv-plugin/), and run npm install for everything else we need.
 
-https://gist.github.com/andrewm4894/ba719ffb96218c18337f9b0d41487c18
+{% include gist.html user="andrewm4894" id="ba719ffb96218c18337f9b0d41487c18" %}
 
 ## Step 2 - Cloud Function
 
@@ -46,11 +46,11 @@ The core of what we want to do in our Cloud function is in [main.py](https://git
 3. Parse the json received from the Github request and append it to a table somewhere in BigQuery.
 4. Return as the response to Github some info about the event.
 
-https://gist.github.com/andrewm4894/6e3b6d1a7c9ba185d685ca98bb59f5b5
+{% include gist.html user="andrewm4894" id="6e3b6d1a7c9ba185d685ca98bb59f5b5" %}
 
 Our serverless.yml file looks like below. Note that it is pulling environment variables required for serverless to deploy from a .env file you would need to create yourself ([here](https://github.com/andrewm4894/cloud-functions/blob/master/handle-github-events/.env.example) is an example in the repo).
 
-https://gist.github.com/andrewm4894/b465ec54dc1aa09f5a32132f5ad8528a
+{% include gist.html user="andrewm4894" id="b465ec54dc1aa09f5a32132f5ad8528a" %}
 
 ## Step 3 - Deploy
 

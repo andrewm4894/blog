@@ -36,7 +36,7 @@ The result involves a Docker container to build your packages in (i have to use 
 
 The first place to start is with the below [Dockerfile](https://github.com/andrewm4894/my-aws-python-packages/blob/master/Dockerfile) that creates a basic conda ready docker container with jupyter installed. Note it also includes [conda-build](https://github.com/conda/conda-build) and copies over the **packages/** folder into the container (required as i wanted to install my "my\_utils" package and have it available to the jupyter notebook).
 
-https://gist.github.com/andrewm4894/7ee15f75af7eab92e61b7ad932b259e5
+{% include gist.html user="andrewm4894" id="7ee15f75af7eab92e61b7ad932b259e5" %}
 
 Build this with:
 
@@ -76,11 +76,11 @@ To that end, i've adapted the [serverless](https://serverless.com/) example cron
 
 Here is the [handler.py](https://github.com/andrewm4894/serverless-learn/blob/master/serverless-learn-lambda/handler.py) that uses my packages:
 
-https://gist.github.com/andrewm4894/7403c9fb50b489b6f6d58f7640421ce4
+{% include gist.html user="andrewm4894" id="7403c9fb50b489b6f6d58f7640421ce4" %}
 
 And the [serverless.yml](https://github.com/andrewm4894/serverless-learn/blob/master/serverless-learn-lambda/serverless.yml) used to configure and deploy the lambda:
 
-https://gist.github.com/andrewm4894/aa98b3fad0b4b001ab85719b88b7878b
+{% include gist.html user="andrewm4894" id="aa98b3fad0b4b001ab85719b88b7878b" %}
 
 We then deploy this function (from [here](https://github.com/andrewm4894/serverless-learn/tree/master/serverless-learn-lambda)) with:
 

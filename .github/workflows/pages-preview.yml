@@ -8,50 +8,27 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: "pages-main"
+  group: pages-main
   cancel-in-progress: false
 
 jobs:
   build-and-deploy:
+    # Pinned: Ubuntu 26.04's compiler can't build the commonmarker gem.
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.2'
           bundler-cache: true
 
-      - name: Setup Pages
-        uses: actions/configure-pages@v4
-
-      - name: Build Jekyll site
+      - name: Build
         env:
           JEKYLL_ENV: production
-        run: |
-          bundle install --jobs 4 --retry 3
-          bundle exec jekyll build
+        run: bundle exec jekyll build
 
-      - name: Deploy to GitHub Pages (Main Site)
-        uses: peaceiris/actions-gh-pages@v3
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./_site
-          publish_branch: gh-pages
-          keep_files: true
-          exclude_assets: 'preview/**'
-
-      - name: Add deployment summary
-        run: |
-          echo "## 🚀 Main Site Deployed" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Main site:** https://andrewm4894.com" >> $GITHUB_STEP_SUMMARY
-          echo "**Preview index:** https://andrewm4894.com/preview/" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "Deployment includes preservation of any existing branch previews." >> $GITHUB_STEP_SUMMARY
+      - name: Publish
+        run: ./scripts/publish.sh main _site

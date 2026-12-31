@@ -56,8 +56,12 @@
 
     {% if page.stylesheet %}<link rel="stylesheet" href="{{ page.stylesheet | relative_url }}?v={{ site.time | date: '%Y%m%d%H%M%S' }}">{% endif %}
 
-    {% include posthog.html %}
-    {% include statsig.html %}
+    {% if site.baseurl != '' %}
+      <meta name="robots" content="noindex">
+    {% elsif jekyll.environment == 'production' %}
+      {% include posthog.html %}
+      {% include statsig.html %}
+    {% endif %}
   </head>
   <body class="layout-{{ page.layout | default: 'page' }}{% if page.url == '/' %} page-home{% endif %}">
     <div class="site-shell">
