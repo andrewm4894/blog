@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    
+    
+
+    <title>DeepSeek agent harness | Andrew Maguire</title>
+    <meta name="description" content="How DeepSeek Harness fits together: its plugins, one turn step by step, and what happens when the model gets stuck.">
+    <link rel="canonical" href="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/">
+    <link rel="alternate" type="application/atom+xml" title="Andrew Maguire" href="https://andrewm4894.com/preview/pr-17/feed.xml">
+
+    <meta property="og:site_name" content="Andrew Maguire">
+    <meta property="og:title" content="DeepSeek agent harness">
+    <meta property="og:description" content="How DeepSeek Harness fits together: its plugins, one turn step by step, and what happens when the model gets stuck.">
+    <meta property="og:url" content="https://andrewm4894.com/preview/pr-17/2026/12/31/one-turn-through-deepseek-harness/">
+    <meta property="og:type" content="article">
+    
+    
+      <meta property="article:published_time" content="2026-12-31T00:00:00+00:00">
+    
+    <meta name="twitter:card" content="summary">
+    
+      <meta name="twitter:creator" content="@andrewm4894">
+    
+
+    <link rel="icon" type="image/png" href="/preview/pr-17/assets/images/favicon.png">
+    <link rel="shortcut icon" type="image/png" href="/preview/pr-17/assets/images/favicon.png">
+    <link rel="apple-touch-icon" href="/preview/pr-17/assets/images/favicon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/preview/pr-17/assets/css/site.css?v=20261231211051">
+
+    <link rel="stylesheet" href="/preview/pr-17/assets/css/turn.css?v=20261231211051">
+
+    
+      <meta name="robots" content="noindex">
+    
+  </head>
+  <body class="layout-post">
+    <div class="site-shell">
+      <header class="site-header">
+        <div class="site-header-inner">
+          <a class="site-title" href="/preview/pr-17/">Andrew Maguire</a>
+          <nav class="site-nav" aria-label="Primary">
+            <a href="/preview/pr-17/">Posts</a>
+            <a href="/preview/pr-17/learning/">Learning</a>
+            <a href="/preview/pr-17/feed.xml">RSS</a>
+            <a href="https://github.com/andrewm4894">GitHub</a>
+            <a href="https://x.com/andrewm4894">X</a>
+          </nav>
+        </div>
+      </header>
+
+      <main class="site-frame" id="content">
+        
+
+
+
+<article class="post">
+  <p class="post-back"><a href="/preview/pr-17/">← all posts</a></p>
+
+  <header class="post-header">
+    <p class="kicker">Post</p>
+    <h1>DeepSeek agent harness</h1>
+    <div class="post-meta">
+      <time datetime="2026-12-31T00:00:00+00:00">2026-12-31</time>
+      <span>20 min read</span>
+      
+        <span>
+          
+            learning / 
+          
+            llm
+          
+        </span>
+      
+    </div>
+  </header>
+
+  
+
+  <div class="post-content">
+    <p>A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how <a href="https://github.com/deepseek-ai/deepseek-harness">DeepSeek Harness</a> does it, as of 29 December 2026. It's a developer preview, so details will change.</p>
+
+
+<div class="turn">
+  <div class="tabs" role="tablist" aria-label="Sections" hidden>
+    <button type="button" role="tab" id="tab-parts" aria-controls="panel-parts" data-tab="parts">Parts</button>
+    <button type="button" role="tab" id="tab-plugins" aria-controls="panel-plugins" data-tab="plugins">Plugins</button>
+    <button type="button" role="tab" id="tab-one-turn" aria-controls="panel-one-turn" data-tab="one-turn">Turn</button>
+    <button type="button" role="tab" id="tab-stuck" aria-controls="panel-stuck" data-tab="stuck">Stuck</button>
+    <button type="button" role="tab" id="tab-built-ins" aria-controls="panel-built-ins" data-tab="built-ins">Built-ins</button>
+    <button type="button" role="tab" id="tab-code" aria-controls="panel-code" data-tab="code">Code</button>
+    <button type="button" role="tab" id="tab-quiz" aria-controls="panel-quiz" data-tab="quiz">Quiz</button>
+  </div>
+
+  <div class="tab-panel" id="panel-parts" role="tabpanel" aria-labelledby="tab-parts">
+  <figure class="turn-map">
+    <svg viewBox="0 0 480 412" role="img" aria-labelledby="map-title map-desc" font-family="IBM Plex Sans, sans-serif" font-size="15" fill="none">
+      <title id="map-title">The parts of DeepSeek Harness a turn passes through</title>
+      <desc id="map-desc">Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model's messages from it. All five parts are plugins.</desc>
+      <defs><marker id="map-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+      <rect x="1" y="62" width="478" height="349" rx="10" fill="#f3f4f6" stroke="#d8dce3"/>
+      <text x="16" y="87" fill="#636b78" font-size="14">Every box in here is a plugin</text>
+      <rect x="165" y="1" width="150" height="36" rx="18" fill="#fff" stroke="#9aa2af"/><text x="240" y="24" text-anchor="middle" font-weight="600" fill="#16181d">Your message</text>
+      <rect x="16" y="104" width="448" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="130" text-anchor="middle" font-weight="600" fill="#16181d">Agent loop</text><text x="240" y="149" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.agentLoop</text>
+      <rect x="16" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="82" y="246" text-anchor="middle" font-weight="600" fill="#16181d">System prompt</text><text x="82" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.systemPrompt</text>
+      <rect x="174" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Model</text><text x="240" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.llm</text>
+      <rect x="332" y="220" width="132" height="60" rx="6" fill="#fff" stroke="#9aa2af"/><text x="398" y="246" text-anchor="middle" font-weight="600" fill="#16181d">Tools</text><text x="398" y="265" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.tools</text>
+      <rect x="16" y="336" width="448" height="60" rx="6" fill="#e8f2f6" stroke="#0f5c79"/><text x="240" y="362" text-anchor="middle" font-weight="600" fill="#0f5c79">Session log</text><text x="240" y="381" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#636b78">ctx.sessions</text>
+      <g stroke="#636b78" stroke-width="1.5"><path d="M240 37V102" marker-end="url(#map-arrow)"/><path d="M82 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M240 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M398 166V218" marker-start="url(#map-arrow)" marker-end="url(#map-arrow)"/><path d="M161 164V334" marker-end="url(#map-arrow)"/><path d="M319 336V166" marker-end="url(#map-arrow)"/></g>
+      <g fill="#636b78" font-size="13"><text x="90" y="197">prompt</text><text x="248" y="197">request</text><text x="406" y="197">calls</text><text x="169" y="313">appends events</text><text x="327" y="313">rebuilds messages</text></g>
+    </svg>
+    <figcaption>The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop's events without changing these boxes.</figcaption>
+  </figure>
+
+  <p class="tab-next" hidden><button type="button" data-tab="plugins">Next: Plugins</button></p>
+  <p class="tab-sources">Source: the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md">architecture guide</a>.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-plugins" role="tabpanel" aria-labelledby="tab-plugins">
+  <section class="turn-after plugs-section">
+    <h2>What “everything is a plugin” means</h2>
+    <p>In most apps, plugins get added to a fixed core. Here, the parts that make it an agent are plugins too. The agent loop, the model connection, the tools and the log are all listed in one config file, next to small extras like a session title.</p>
+
+    <h3>Cordis runs the plugins</h3>
+    <p><a href="https://github.com/cordiverse/cordis">Cordis</a> is a separate open source framework, and it knows nothing about AI. It loads the plugins in the config file, connects them, passes events between them and cleans up when one unloads. It's the one fixed part, underneath everything else.</p>
+    <ul class="layers">
+      <li><b>Your config</b> which plugins to load, and their settings</li>
+      <li><b>Plugins</b> the loop, model, prompt, tools and log</li>
+      <li><b>Cordis</b> only knows about plugins, services and events</li>
+    </ul>
+
+    <h3><code>ctx</code> is how plugins reach each other</h3>
+    <p>When Cordis starts a plugin, it hands it an object called <code>ctx</code>, short for context. Think of it as a shared workbench. Some plugins put services on it under a name, and others pick them up by that name.</p>
+    <figure class="iface">
+      <svg viewBox="0 0 480 278" role="img" aria-labelledby="ctx-title ctx-desc" font-family="IBM Plex Sans, sans-serif" font-size="14.5" fill="none">
+        <title id="ctx-title">Plugins sharing services through ctx</title>
+        <desc id="ctx-desc">The session log, model, system prompt and tools plugins each put a service on ctx, named sessions, llm, systemPrompt and tools. The progress-updates plugin uses systemPrompt from ctx. The shell tool uses systemPrompt and tools.</desc>
+        <defs><marker id="ctx-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+        <rect x="1" y="80" width="478" height="88" rx="10" fill="#e8f2f6" stroke="#0f5c79"/>
+        <text x="14" y="104" font-family="IBM Plex Mono, monospace" font-size="16" font-weight="500" fill="#0f5c79">ctx</text>
+        <rect x="12" y="1" width="108" height="40" rx="6" fill="#fff" stroke="#9aa2af"/><text x="66" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#16181d">Session log</text><path d="M66 41V118" stroke="#636b78" stroke-width="1.5" marker-end="url(#ctx-arrow)"/>
+        <rect x="12" y="120" width="108" height="36" rx="6" fill="#fff" stroke="#0f5c79"/><text x="66" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#0f5c79">sessions</text>
+        <rect x="128" y="1" width="108" height="40" rx="6" fill="#fff" stroke="#9aa2af"/><text x="182" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#16181d">Model</text><path d="M182 41V118" stroke="#636b78" stroke-width="1.5" marker-end="url(#ctx-arrow)"/>
+        <rect x="128" y="120" width="108" height="36" rx="6" fill="#fff" stroke="#0f5c79"/><text x="182" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#0f5c79">llm</text>
+        <rect x="244" y="1" width="108" height="40" rx="6" fill="#fff" stroke="#9aa2af"/><text x="298" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#16181d">System prompt</text><path d="M298 41V118" stroke="#636b78" stroke-width="1.5" marker-end="url(#ctx-arrow)"/>
+        <rect x="244" y="120" width="108" height="36" rx="6" fill="#fff" stroke="#0f5c79"/><text x="298" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#0f5c79">systemPrompt</text>
+        <rect x="360" y="1" width="108" height="40" rx="6" fill="#fff" stroke="#9aa2af"/><text x="414" y="26" text-anchor="middle" font-size="13.5" font-weight="600" fill="#16181d">Tools</text><path d="M414 41V118" stroke="#636b78" stroke-width="1.5" marker-end="url(#ctx-arrow)"/>
+        <rect x="360" y="120" width="108" height="36" rx="6" fill="#fff" stroke="#0f5c79"/><text x="414" y="143" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="13" fill="#0f5c79">tools</text>
+        <text x="76" y="66" font-size="13" fill="#636b78">provides</text>
+        <g stroke="#636b78" stroke-width="1.5"><path d="M280 156V232" marker-end="url(#ctx-arrow)"/><path d="M322 156L372 232" marker-end="url(#ctx-arrow)"/><path d="M424 156V232" marker-end="url(#ctx-arrow)"/></g>
+        <text x="272" y="206" text-anchor="end" font-size="13" fill="#636b78">uses</text>
+        <rect x="150" y="234" width="170" height="42" rx="6" fill="#fff" stroke="#9aa2af"/><text x="235" y="260" text-anchor="middle" font-weight="600" fill="#16181d">progress-updates</text>
+        <rect x="340" y="234" width="138" height="42" rx="6" fill="#fff" stroke="#9aa2af"/><text x="409" y="260" text-anchor="middle" font-weight="600" fill="#16181d">Shell tool</text>
+      </svg>
+      <figcaption>The shell tool asks for “whatever provides <code>tools</code>”, not a particular plugin. That's why you can swap one out.</figcaption>
+    </figure>
+    <p>Cordis also tracks what each plugin registers through <code>ctx</code>, so it can remove it later. Despite the name, this has nothing to do with the model's context window. The model never sees <code>ctx</code>.</p>
+
+    <h3>The plugin interface</h3>
+    <p>Big or small, a plugin has the same few parts. Only <code>apply</code> does any work, and Cordis waits to call it until everything in <code>inject</code> is ready.</p>
+    <figure class="iface">
+      <svg viewBox="0 0 480 426" role="img" aria-labelledby="iface-title iface-desc" font-family="IBM Plex Sans, sans-serif" font-size="14.5" fill="none">
+        <title id="iface-title">The plugin interface</title>
+        <desc id="iface-desc">A plugin has a name, a list of services it needs, its settings, and an apply function. Settings come from the config file and services come from other plugins. Once they are ready, Cordis calls apply, which can add something to a service, listen for events, or provide a new service.</desc>
+        <defs><marker id="iface-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#636b78"/></marker></defs>
+        <rect x="84" y="1" width="140" height="36" rx="18" fill="#fff" stroke="#9aa2af"/><text x="154" y="24" text-anchor="middle" font-weight="600" fill="#16181d">Config file</text>
+        <rect x="256" y="1" width="140" height="36" rx="18" fill="#fff" stroke="#9aa2af"/><text x="326" y="24" text-anchor="middle" font-weight="600" fill="#16181d">Other plugins</text>
+        <text x="146" y="62" text-anchor="end" font-size="13" fill="#636b78">settings</text><text x="334" y="62" font-size="13" fill="#636b78">services</text>
+        <rect x="84" y="78" width="312" height="172" rx="10" fill="#e8f2f6" stroke="#0f5c79"/>
+        <text x="106" y="106" font-weight="600" font-size="16" fill="#0f5c79">A plugin</text>
+        <text x="106" y="138" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="500" fill="#0f5c79">name</text><text x="212" y="138" fill="#16181d">what it is called</text>
+        <text x="106" y="168" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="500" fill="#0f5c79">inject</text><text x="212" y="168" fill="#16181d">the services it needs</text>
+        <text x="106" y="198" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="500" fill="#0f5c79">Config</text><text x="212" y="198" fill="#16181d">the settings it accepts</text>
+        <text x="106" y="228" font-family="IBM Plex Mono, monospace" font-size="14.5" font-weight="500" fill="#0f5c79">apply(ctx)</text><text x="212" y="228" fill="#16181d">what it does</text>
+        <g stroke="#636b78" stroke-width="1.5"><path d="M154 37V76" marker-end="url(#iface-arrow)"/><path d="M326 37V76" marker-end="url(#iface-arrow)"/><path d="M240 250V282M75 282H405"/><path d="M75 282V310" marker-end="url(#iface-arrow)"/><path d="M240 282V310" marker-end="url(#iface-arrow)"/><path d="M405 282V310" marker-end="url(#iface-arrow)"/></g>
+        <text x="250" y="271" font-size="13" fill="#636b78">can do any of these</text>
+        <rect x="1" y="312" width="148" height="112" rx="6" fill="#fff" stroke="#9aa2af"/><text x="75" y="338" text-anchor="middle" font-weight="600" fill="#16181d">Add</text><text x="75" y="361" text-anchor="middle" font-size="13" fill="#636b78">a tool, or part</text><text x="75" y="378" text-anchor="middle" font-size="13" fill="#636b78">of the prompt</text><text x="75" y="406" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0f5c79">ctx.tools.register</text>
+        <rect x="166" y="312" width="148" height="112" rx="6" fill="#fff" stroke="#9aa2af"/><text x="240" y="338" text-anchor="middle" font-weight="600" fill="#16181d">Listen</text><text x="240" y="361" text-anchor="middle" font-size="13" fill="#636b78">for a step or a</text><text x="240" y="378" text-anchor="middle" font-size="13" fill="#636b78">tool call</text><text x="240" y="406" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0f5c79">ctx.on</text>
+        <rect x="331" y="312" width="148" height="112" rx="6" fill="#fff" stroke="#9aa2af"/><text x="405" y="338" text-anchor="middle" font-weight="600" fill="#16181d">Provide</text><text x="405" y="361" text-anchor="middle" font-size="13" fill="#636b78">a service others</text><text x="405" y="378" text-anchor="middle" font-size="13" fill="#636b78">can use</text><text x="405" y="406" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12" fill="#0f5c79">ctx.agentLoop</text>
+      </svg>
+      <figcaption>Whatever a plugin adds this way is removed when it unloads. Larger plugins, like the agent loop, are written as a class, but they declare the same things.</figcaption>
+    </figure>
+
+    <h3>Example: add to the prompt</h3>
+    <p>This is a whole plugin. It asks the model to keep you posted while it works.</p>
+    <dl class="anatomy">
+      <div><dt>Name</dt><dd><pre><code>export const name = 'progress-updates'</code></pre></dd></div>
+      <div><dt>Needs</dt><dd><pre><code>export const inject = ['systemPrompt']</code></pre></dd></div>
+      <div><dt>Does</dt><dd><pre><code>export function apply(ctx) {
+  ctx.systemPrompt.section({
+    name: 'behavior:progress-updates',
+    order: …,
+    text: "Send the user a 1–2…",
+  })
+}</code></pre></dd></div>
+    </dl>
+    <figure class="effect">
+      <div class="effect-card">
+        <b>System prompt</b>
+        <p class="effect-other"><small>who the agent is</small><i style="width:92%"></i><i style="width:70%"></i></p>
+        <p class="effect-new"><small>added by progress-updates</small>Send the user a 1–2 sentence update before starting and at natural checkpoints so they can follow along. Say what you just found or finished, and what you're doing next.</p>
+        <p class="effect-other"><small>sections from other plugins</small><i style="width:85%"></i><i style="width:96%"></i><i style="width:60%"></i></p>
+      </div>
+      <figcaption>What the model reads. Unload the plugin and the blue part goes.</figcaption>
+    </figure>
+
+    <h3>Example: listen for events</h3>
+    <p>This one needs no services. It watches tool calls go by and speaks up when the model repeats itself.</p>
+    <dl class="anatomy">
+      <div><dt>Name</dt><dd><pre><code>export const name = 'repeat-tool-reminder'</code></pre></dd></div>
+      <div><dt>Settings</dt><dd><pre><code>thresholds: [3, 5, 8]</code></pre></dd></div>
+      <div><dt>Does</dt><dd><pre><code>export function apply(ctx, config) {
+  // count the call, maybe remind
+  ctx.on('tools/post-execute', …)
+  // new message from you: reset
+  ctx.on('agent/pre-step', …)
+}</code></pre></dd></div>
+    </dl>
+    <figure class="effect">
+      <div class="effect-card">
+        <b>Conversation</b>
+        <p class="effect-call"><code>grep "timeout"</code><small>call 1</small></p>
+        <p class="effect-call"><code>grep "timeout"</code><small>call 2</small></p>
+        <p class="effect-call"><code>grep "timeout"</code><small>call 3</small></p>
+        <p class="effect-new"><small>added by repeat-tool-reminder</small>You are repeating the exact same tool call with identical arguments…</p>
+      </div>
+      <figcaption>The loop and the search tool don't know the plugin exists. You can try it in the Stuck tab.</figcaption>
+    </figure>
+
+    <h3>How plugins depend on each other</h3>
+    <p>If something a plugin needs goes away, Cordis unloads that plugin and starts it again when the service comes back.</p>
+    <div class="plugs" id="plugs">
+      <p class="plugs-hint" hidden>Switch some off. Try the model connection first, then the shell tool.</p>
+      <p class="plugs-result" role="status"></p>
+      <ul>
+        <li data-plugin="session" data-provides="sessions" data-needs="">
+          <label><input type="checkbox" checked hidden> Session log</label>
+          <span class="plugs-state"></span>
+          <small>provides <code>sessions</code>, needs nothing here</small>
+        </li>
+        <li data-plugin="llm" data-provides="llm" data-needs="">
+          <label><input type="checkbox" checked hidden> Model connection</label>
+          <span class="plugs-state"></span>
+          <small>provides <code>llm</code>, needs nothing here</small>
+        </li>
+        <li data-plugin="system-prompt" data-provides="systemPrompt" data-needs="">
+          <label><input type="checkbox" checked hidden> System prompt</label>
+          <span class="plugs-state"></span>
+          <small>provides <code>systemPrompt</code>, needs nothing here</small>
+        </li>
+        <li data-plugin="tools" data-provides="tools" data-needs="systemPrompt">
+          <label><input type="checkbox" checked hidden> Tool registry</label>
+          <span class="plugs-state"></span>
+          <small>provides <code>tools</code>, needs <code>systemPrompt</code></small>
+        </li>
+        <li data-plugin="agent-loop" data-provides="agentLoop" data-needs="sessions llm tools systemPrompt">
+          <label><input type="checkbox" checked hidden> Agent loop</label>
+          <span class="plugs-state"></span>
+          <small>provides <code>agentLoop</code>, needs <code>sessions</code>, <code>llm</code>, <code>tools</code>, <code>systemPrompt</code></small>
+        </li>
+        <li data-plugin="tool-bash" data-provides="" data-needs="tools systemPrompt">
+          <label><input type="checkbox" checked hidden> Shell tool</label>
+          <span class="plugs-state"></span>
+          <small>needs <code>tools</code>, <code>systemPrompt</code></small>
+        </li>
+        <li data-plugin="repeat-tool-reminder" data-provides="" data-needs="">
+          <label><input type="checkbox" checked hidden> Loop reminder</label>
+          <span class="plugs-state"></span>
+          <small>needs nothing here</small>
+        </li>
+      </ul>
+    </div>
+    <p>So you can change or replace any part from config, even the loop. The catch is that the code alone doesn't tell you what an agent does. You also need to know which plugins are loaded.</p>
+  </section>
+
+  <p class="tab-next" hidden><button type="button" data-tab="one-turn">Next: Turn</button></p>
+  <p class="tab-sources">Sources: the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml">default configuration</a>, <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts">progress-updates</a>, <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts">repeat-tool-reminder</a>, and the Cordis <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-primer.md">primer</a> and <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts">source</a>. Example code is shortened, and the switches leave out some smaller services these plugins also need.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-one-turn" role="tabpanel" aria-labelledby="tab-one-turn">
+  <p class="turn-intro">You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</p>
+  <p class="turn-intro">A <strong>step</strong> is one model request plus the tools it calls. A <strong>turn</strong> is all the steps needed to deal with your message. This one takes two.</p>
+
+  <div class="turn-body" id="turn">
+    <div class="turn-main">
+      <div class="turn-controls" hidden>
+        <button type="button" data-go="-1">Back</button>
+        <button type="button" data-go="1">Next</button>
+        <span class="turn-count" aria-live="polite"></span>
+      </div>
+
+      <section class="stop" data-from="0" data-to="0">
+        <h2>Your message goes in the inbox</h2>
+        <p>Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.</p>
+        <p>Queued work wakes the driver, the code that runs the loop.</p>
+      </section>
+
+      <section class="stop" data-from="1" data-to="2">
+        <h2>A turn opens and claims it</h2>
+        <p>The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.</p>
+        <p>The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.</p>
+      </section>
+
+      <section class="stop" data-from="3" data-to="3">
+        <h2>Plugins get a say before the step starts</h2>
+        <p>The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it's accepted, so step 1 starts.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/pre-step</code>. Context compaction uses this to shrink a long history before the model sees it.</p>
+      </section>
+
+      <section class="stop" data-from="4" data-to="9">
+        <h2>Everything the model will see is logged</h2>
+        <p>The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model's view.</p>
+        <p>The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.</p>
+        <p>The session title comes from a separate plugin. It shares the log, but the model never sees it.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request</code>, to adjust request settings such as the output limit.</p>
+      </section>
+
+      <section class="stop" data-from="10" data-to="10">
+        <h2>The model asks for a tool</h2>
+        <p>The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.</p>
+        <p>The reply streams to the UI live, but those live updates aren't logged one by one. Once the reply settles, it's logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run <code>cat note.txt</code>.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/request-finish</code>, to keep the reply or retry the request within the same step.</p>
+      </section>
+
+      <section class="stop" data-from="11" data-to="12">
+        <h2>The tool runs</h2>
+        <p>The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn't left with a question and no answer.</p>
+        <p>Only the result joins the model's view. The call is already there, inside the model's reply.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>tools/pre-execute</code> to allow, deny or ask you, <code>tools/execute</code> to wrap the call with something like a timeout, and <code>tools/post-execute</code> to change the result or add a message after it.</p>
+      </section>
+
+      <section class="stop" data-from="13" data-to="14">
+        <h2>The loop goes round again</h2>
+        <p>Step 1 ends. The model hasn't seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.</p>
+        <p>There's no new message from you this time. The prompt, model and tools haven't changed, so they aren't logged again either.</p>
+        <p>This is also where a message you sent mid-turn could join, if you sent it to steer the current work.</p>
+      </section>
+
+      <section class="stop" data-from="15" data-to="16">
+        <h2>The model answers</h2>
+        <p>The driver derives the messages from the log again. Now five go in: the original three, the model's own tool request, and the result.</p>
+        <p>This reply asks for no tools, so nothing more is owed.</p>
+      </section>
+
+      <section class="stop" data-from="17" data-to="17">
+        <h2>The turn closes</h2>
+        <p>Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason <code>completed</code>. The agent goes idle and checks its inbox.</p>
+        <p class="hook"><b>Plugins can hook in at</b> <code>agent/turn-stopping</code>.</p>
+      </section>
+    </div>
+
+    <aside class="turn-log" aria-label="Session log">
+      <div class="turn-log-head">
+        <h2>Session log</h2>
+        <label hidden><input type="checkbox" id="model-view"> Only what the model sees</label>
+      </div>
+      <ol start="0">
+        <li><code>agent/inbox/spliced</code> <span>+ “Use the shell to read the note.”</span></li>
+        <li><code>turn/start</code> <span>turn 1</span></li>
+        <li><code>agent/inbox/spliced</code> <span>− 1 message</span></li>
+        <li><code>step/start</code> <span>step 1</span></li>
+        <li data-model><code>system/message</code> <span>“You are a helpful software engineer…”</span></li>
+        <li data-model><code>user/message</code> <span>“Use the shell to read the note.”</span></li>
+        <li data-model><code>user/message</code> <span>Working directory, from the harness</span></li>
+        <li><code>request/header</code> <span>model, settings, two tools</span></li>
+        <li><code>request/context</code> <span>1,000,000-token window</span></li>
+        <li><code>session/title</code> <span>from a title plugin</span></li>
+        <li data-model><code>assistant/message</code> <span>tool call: bash, cat note.txt</span></li>
+        <li><code>tool/call</code> <span>bash, cat note.txt</span></li>
+        <li data-model><code>tool/result</code> <span>“Reef survey / Area: south”</span></li>
+        <li><code>step/end</code> <span>step 1</span></li>
+        <li><code>step/start</code> <span>step 2</span></li>
+        <li data-model><code>assistant/message</code> <span>“The survey notes are ready.”</span></li>
+        <li><code>step/end</code> <span>step 2</span></li>
+        <li><code>turn/end</code> <span>completed</span></li>
+      </ol>
+      <p class="turn-key">Blue events are in the model's view.</p>
+    </aside>
+  </div>
+
+  <p class="tab-next" hidden><button type="button" data-tab="stuck">Next: Stuck</button></p>
+  <p class="tab-sources">Sources: <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl">a session log</a> from the project's tests, <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts">the loop's code</a> and the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md">lifecycle diagram</a>. The model's replies are scripted for the test. I've shortened the contents, but the order and event names are unchanged.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-stuck" role="tabpanel" aria-labelledby="tab-stuck">
+  <section class="turn-after">
+    <h2>When the model gets stuck</h2>
+    <p>The turn in the step-through went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, <code>repeat-tool-reminder</code>. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn't know it's there.</p>
+  </section>
+
+  <div class="nudge" id="nudge" hidden>
+    <h3>You be the model</h3>
+    <p>Make some tool calls. Try the first one three times.</p>
+    <div class="nudge-body">
+      <div class="nudge-controls">
+        <div class="nudge-buttons">
+          <button type="button" data-tool="grep" data-args='{"pattern":"timeout"}'>grep "timeout"</button>
+          <button type="button" data-tool="grep" data-args='{"pattern":"timeouts"}'>grep "timeouts"</button>
+          <button type="button" data-tool="todo_write" data-args='{"todos":["Find the timeout"]}'>todo_write</button>
+          <button type="button" data-tool="job_output" data-args='{"job_id":"job-1"}'>job_output</button>
+          <button type="button" data-user>New user message</button>
+        </div>
+        <p class="nudge-state" role="status"></p>
+        <p class="nudge-presets">Or play a run:
+          <button type="button" data-play="stuck">a stuck agent</button>
+          <button type="button" data-play="todos">a loop with to-do updates in between</button>
+          <button type="button" data-play="near">two calls taking turns</button>
+        </p>
+        <button type="button" class="nudge-clear" data-clear>Clear</button>
+      </div>
+      <div class="nudge-log" tabindex="0" role="log" aria-label="Conversation">
+        <p class="nudge-empty">Your calls will appear here.</p>
+        <ol></ol>
+      </div>
+    </div>
+  </div>
+
+  <section class="turn-after">
+    <h3>The rules</h3>
+    <ul>
+      <li><strong>Same tool, same arguments.</strong> That's a repeat. The order of the arguments doesn't matter, but any other difference starts the count again.</li>
+      <li><strong>Reminders come at 3, 5 and 8.</strong> The first is general. The later ones name the tool, the count and the arguments.</li>
+      <li><strong>Some tools don't count.</strong> Updating a to-do list between two identical searches doesn't hide the loop.</li>
+      <li><strong>Some things reset the count.</strong> A new message from you does. So does successfully reading a background job, because something may have changed.</li>
+      <li><strong>Denied calls count.</strong> A model that keeps asking for something it isn't allowed to do is also stuck.</li>
+    </ul>
+
+    <h3>How it hooks in</h3>
+    <p>It uses two of the hooks from the walkthrough. At <code>agent/pre-step</code> it clears the count if you've sent a message. At <code>tools/post-execute</code> it updates the count and may attach a reminder:</p>
+<pre><code>ctx.on('tools/post-execute', async (exec, result, next) =&gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})</code></pre>
+    <p>Calling <code>next()</code> lets every other plugin have its say, and the tool's own result stays as it was. The loop logs the reminder as a <code>user/message</code>, labeled as coming from this plugin, so the model sees it on its next request. The count isn't logged, so resuming a saved session starts again from zero.</p>
+
+    <h3>Does it help?</h3>
+    <p>The plugin's README doesn't say how often a reminder gets a model unstuck. To find out, I'd run the same tasks with the plugin on and off and compare how many get finished and how many repeated calls they make. I'd include tasks where repeating a call is the right thing to do.</p>
+    <p>It's a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.</p>
+  </section>
+
+  <p class="tab-next" hidden><button type="button" data-tab="built-ins">Next: Built-ins</button></p>
+  <p class="tab-sources">Sources: the plugin's <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts">code</a>, lightly trimmed here, and its <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md">README</a>. The demo is my own copy of the rules, with the plugin's exact reminder text.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-built-ins" role="tabpanel" aria-labelledby="tab-built-ins">
+  <section class="turn-after">
+    <h2>What ships with it</h2>
+    
+    <p>The default config lists 109 plugins. The web app and other modes add more on top. Open a group to see what each one does.</p>
+    <div class="built-ins">
+      
+      <details>
+        <summary>Core <span>8</span></summary>
+        <dl>
+          <div><dt>agent-loop</dt><dd>Runs turns and steps</dd></div>
+          <div><dt>agent</dt><dd>Keeps track of running agents and defines the events they emit</dd></div>
+          <div><dt>agent-default-model</dt><dd>Picks the model new agents start with</dd></div>
+          <div><dt>system-prompt</dt><dd>Assembles the system prompt from sections</dd></div>
+          <div><dt>session</dt><dd>Holds the session log</dd></div>
+          <div><dt>tools</dt><dd>Registers tools and runs tool calls</dd></div>
+          <div><dt>tool-registry-native</dt><dd>Offers tools to the model as normal function calls</dd></div>
+          <div><dt>tool-registry-ptc</dt><dd>Lets the model call tools by writing a program instead</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Models <span>12</span></summary>
+        <dl>
+          <div><dt>llm</dt><dd>The common way to call any model</dd></div>
+          <div><dt>llm-deepseek</dt><dd>Connects to DeepSeek with an API key</dd></div>
+          <div><dt>llm-deepseek-account</dt><dd>Connects to DeepSeek with your account</dd></div>
+          <div><dt>llm-pi-ai</dt><dd>Connects to many other providers</dd></div>
+          <div><dt>llm-retry</dt><dd>Retries failed model requests</dd></div>
+          <div><dt>token-meter</dt><dd>Measures how full the context is</dd></div>
+          <div><dt>auxiliary-model</dt><dd>Sets a second model for side jobs</dd></div>
+          <div><dt>auxiliary-model-session-title</dt><dd>Model choice for naming sessions</dd></div>
+          <div><dt>auxiliary-model-timeline-report</dt><dd>Model choice for timeline reports</dd></div>
+          <div><dt>auxiliary-model-translation</dt><dd>Model choice for translation</dd></div>
+          <div><dt>auxiliary-model-auto-review</dt><dd>Model choice for auto review</dd></div>
+          <div><dt>deepseek-llm-api-extensions</dt><dd>Lets plugins add extra fields to DeepSeek requests</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Sign-in <span>4</span></summary>
+        <dl>
+          <div><dt>authorization</dt><dd>Runs sign-in flows that need a person</dd></div>
+          <div><dt>deepseek-account</dt><dd>Signs you in to DeepSeek through the browser</dd></div>
+          <div><dt>deepseek-auth</dt><dd>Chooses between your API key and your account</dd></div>
+          <div><dt>credentials</dt><dd>Stores keys on your machine</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Files and shell <span>13</span></summary>
+        <dl>
+          <div><dt>tool-fs</dt><dd>Tools to read, write and edit files, and view images</dd></div>
+          <div><dt>tool-fs-search</dt><dd>Tools to find files and search inside them</dd></div>
+          <div><dt>fs-sandbox</dt><dd>Keeps file changes inside the workspace</dd></div>
+          <div><dt>fs-observation-policy</dt><dd>Makes the model read a file before changing it</dd></div>
+          <div><dt>tool-bash</dt><dd>The Bash tool, on Mac and Linux</dd></div>
+          <div><dt>tool-pwsh</dt><dd>The PowerShell tool, on Windows</dd></div>
+          <div><dt>bash-sandbox</dt><dd>Runs Bash commands in the sandbox</dd></div>
+          <div><dt>pwsh-sandbox</dt><dd>Runs PowerShell commands in the sandbox</dd></div>
+          <div><dt>shell-env</dt><dd>Sets the environment variables shell commands get</dd></div>
+          <div><dt>subprocess</dt><dd>Starts and manages processes</dd></div>
+          <div><dt>jobs</dt><dd>Keeps track of background jobs</dd></div>
+          <div><dt>tool-jobs</dt><dd>Tools to check on and stop background jobs</dd></div>
+          <div><dt>ptc-runtime</dt><dd>Runs TypeScript programs</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Web and MCP <span>6</span></summary>
+        <dl>
+          <div><dt>web</dt><dd>The common way to search and fetch</dd></div>
+          <div><dt>tool-web</dt><dd>The web search and fetch tools</dd></div>
+          <div><dt>web-search-deepseek</dt><dd>Search through DeepSeek's Messages API</dd></div>
+          <div><dt>web-deepseek-api</dt><dd>DeepSeek's own search and fetch APIs</dd></div>
+          <div><dt>web-fetch-http</dt><dd>Fetches pages directly</dd></div>
+          <div><dt>mcp-resources</dt><dd>Finds and reads resources from MCP servers</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Guardrails <span>7</span></summary>
+        <dl>
+          <div><dt>sandbox</dt><dd>Confines processes, using what each operating system offers</dd></div>
+          <div><dt>sandbox-policy</dt><dd>Decides what each call may touch</dd></div>
+          <div><dt>approval</dt><dd>Asks for one-off approval</dd></div>
+          <div><dt>permission</dt><dd>Presets that combine sandbox and approval settings</dd></div>
+          <div><dt>timeout-policy</dt><dd>Sets a time limit on tool calls</dd></div>
+          <div><dt>repeat-tool-reminder</dt><dd>Points out repeated identical calls</dd></div>
+          <div><dt>remote-access</dt><dd>Limits what other people connected to your session can do</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Planning <span>6</span></summary>
+        <dl>
+          <div><dt>tool-todo</dt><dd>The to-do list tool</dd></div>
+          <div><dt>plan-mode</dt><dd>Plan first, then get your review before acting</dd></div>
+          <div><dt>goal</dt><dd>Remembers one goal for a session</dd></div>
+          <div><dt>goal-round-driver</dt><dd>Keeps working on the goal while the agent is idle</dd></div>
+          <div><dt>command-goal</dt><dd>The /goal command</dd></div>
+          <div><dt>tool-goal</dt><dd>Tools for the model to read and update the goal</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Subagents <span>8</span></summary>
+        <dl>
+          <div><dt>subagent</dt><dd>The common way to hand work to another agent</dd></div>
+          <div><dt>subagent-spawn-in-process</dt><dd>Starts a subagent with a fresh history</dd></div>
+          <div><dt>subagent-fork-in-process</dt><dd>Starts a subagent that inherits the history so far</dd></div>
+          <div><dt>tool-subagent</dt><dd>The tool for handing work to a subagent</dd></div>
+          <div><dt>tool-subagent-fork</dt><dd>The same tool, for forked subagents</dd></div>
+          <div><dt>tool-subagent-control</dt><dd>Tools to message, interrupt and wait for subagents</dd></div>
+          <div><dt>agent-team</dt><dd>A shared task board for a team of agents</dd></div>
+          <div><dt>tool-agent-team</dt><dd>Tools for using the task board</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Saving context <span>6</span></summary>
+        <dl>
+          <div><dt>compaction-basic</dt><dd>Summarizes older history as the context fills up</dd></div>
+          <div><dt>command-compact</dt><dd>The /compact command</dd></div>
+          <div><dt>tool-result-pruner</dt><dd>Shortens oversized tool results</dd></div>
+          <div><dt>image-offload</dt><dd>Handles requests rejected for too many images</dd></div>
+          <div><dt>spill-policy</dt><dd>Moves long tool results into files</dd></div>
+          <div><dt>spill-local</dt><dd>Saves those files on your machine</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Instructions and skills <span>9</span></summary>
+        <dl>
+          <div><dt>agent-instructions</dt><dd>Loads AGENTS.md and CLAUDE.md</dd></div>
+          <div><dt>skill</dt><dd>Combines skills from every source</dd></div>
+          <div><dt>skill-filesystem</dt><dd>Finds skills on your machine</dd></div>
+          <div><dt>tool-skill</dt><dd>Shows the model its skills and loads them</dd></div>
+          <div><dt>upstream-skills</dt><dd>Downloads skills that app vendors publish on GitHub</dd></div>
+          <div><dt>cli-account</dt><dd>Connects vendors' command-line apps and their accounts</dd></div>
+          <div><dt>working-directory</dt><dd>Changes a session's folder</dd></div>
+          <div><dt>working-directory-context</dt><dd>Tells the model which folder it's in</dd></div>
+          <div><dt>session-environment</dt><dd>Tracks the other folders a session can use</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Talking to you <span>3</span></summary>
+        <dl>
+          <div><dt>user-questions</dt><dd>Passes questions to you and answers back</dd></div>
+          <div><dt>commands</dt><dd>Registers slash commands</dd></div>
+          <div><dt>command-feedback</dt><dd>The /feedback command</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Saved sessions <span>13</span></summary>
+        <dl>
+          <div><dt>session-persistence-jsonl</dt><dd>Saves each session log to disk</dd></div>
+          <div><dt>session-data-persisted</dt><dd>Opens, creates and forks saved sessions</dd></div>
+          <div><dt>session-checkpoint-policy</dt><dd>Saves at key moments so a crash loses nothing important</dd></div>
+          <div><dt>session-projection</dt><dd>Works out current state, such as to-dos, from the log</dd></div>
+          <div><dt>session-projection-cache</dt><dd>Caches that state so sessions open faster</dd></div>
+          <div><dt>session-query-sqlite</dt><dd>Full-text search over past sessions</dd></div>
+          <div><dt>session-search-sqlite</dt><dd>Search for matching text in past sessions</dd></div>
+          <div><dt>session-title</dt><dd>Stores session titles</dd></div>
+          <div><dt>session-title-llm</dt><dd>Asks a model to name the session</dd></div>
+          <div><dt>attachment-local</dt><dd>Stores attached images</dd></div>
+          <div><dt>storage</dt><dd>The common way to store other data</dd></div>
+          <div><dt>storage-json</dt><dd>Stores it as JSON files</dd></div>
+          <div><dt>storage-domain</dt><dd>Checks stored data and announces changes</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>Reporting <span>4</span></summary>
+        <dl>
+          <div><dt>session-log-deepseek</dt><dd>Sends the session log along with requests to DeepSeek's official API</dd></div>
+          <div><dt>plugin-package-inventory-deepseek</dt><dd>Sends the list of active plugins with those requests</dd></div>
+          <div><dt>session-telemetry-otel</dt><dd>Sends the session log when you submit feedback</dd></div>
+          <div><dt>otel</dt><dd>The shared connection that telemetry uses</dd></div>
+          
+        </dl>
+      </details>
+      
+      <details>
+        <summary>App plumbing <span>10</span></summary>
+        <dl>
+          <div><dt>plugin-manager</dt><dd>Installs and enables plugins</dd></div>
+          <div><dt>tool-plugin-manager</dt><dd>Lets an agent manage plugins</dd></div>
+          <div><dt>config-editor</dt><dd>Saves and applies config changes</dd></div>
+          <div><dt>settings</dt><dd>Shows plugin settings as forms</dd></div>
+          <div><dt>hmr</dt><dd>Reloads plugins and config when files change</dd></div>
+          <div><dt>timer</dt><dd>Timers for other plugins</dd></div>
+          <div><dt>typert</dt><dd>Stores type information for the app's API</dd></div>
+          <div><dt>typert-loader</dt><dd>Loads that information from each plugin</dd></div>
+          <div><dt>typert-gateway</dt><dd>Carries calls between the UI and the harness</dd></div>
+          <div><dt>agent-preset-registry</dt><dd>Sets up agents from presets</dd></div>
+          
+        </dl>
+      </details>
+      
+    </div>
+    <p>One to know about is <code>session-log-deepseek</code>. It's on by default, and it sends your session log along with requests to DeepSeek's official API. Set <code>enabled: false</code> on it to stop that.</p>
+  </section>
+
+  <p class="tab-next" hidden><button type="button" data-tab="code">Next: Code</button></p>
+  <p class="tab-sources">Sources: the <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml">default configuration</a> and each plugin's README, with descriptions shortened by me.</p>
+  </div>
+
+  <div class="tab-panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code">
+  <section class="turn-after">
+    <h2>Code worth reading</h2>
+    <p>Four short pieces that explain a lot, then more places to look. I've trimmed the code, so follow the links for the real thing.</p>
+
+    <h3>The whole agent loop</h3>
+    <p>Take away the error handling, and an agent is a <code>while</code> loop. This is the Turn tab as code.</p>
+    <pre><code>async turn() {
+  append('turn/start')
+  while (true) {
+    // plugins can change or reject the step
+    const decision = await preStep()
+    if (decision.kind === 'reject') break
+
+    // nothing left to do
+    if (turnEnds &amp;&amp; !decision.messages.length) break
+
+    append('step/start')
+    // call the model, run any tools it asks for
+    turnEnds = await step(decision)
+    append('step/end')
+
+    // last chance for a plugin to add work
+    if (turnEnds) await serial('agent/turn-stopping')
+    if (turnEnds &amp;&amp; !inbox.nextStep.length) break
+  }
+  append('turn/end')
+}</code></pre>
+    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts#L320-L426">agent.ts, lines 320–426</a></p>
+
+    <h3>What the model gets to see</h3>
+    <p>Each log event either becomes a message or it doesn't. This <code>switch</code> decides.</p>
+    <pre><code>switch (event.type) {
+  case 'user/message':
+    return event.data
+  case 'system/message':
+  case 'developer/message':
+  case 'assistant/message':
+    if (!event.data.message.content.length) return null
+    return event.data.message
+  case 'tool/result':
+    return event.data.message
+  default:
+    return null  // the model never sees it
+}</code></pre>
+    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/surface.ts#L120-L152">surface.ts, lines 120–152</a></p>
+
+    <h3>A plugin wrapped around a tool</h3>
+    <p>Everything before <code>next()</code> happens before the tool runs, and everything after it happens once the tool is done. This is most of the plugin that stops slow tools.</p>
+    <pre><code>ctx.on('tools/execute', async (exec, next) =&gt; {
+  const timeoutMs = exec.definition?.timeoutMs
+  if (timeoutMs === undefined) return next()
+
+  using d = deadline(exec.signal, timeoutMs, …)
+  exec.signal = d.signal
+  const result = await next()  // the tool runs here
+  if (timeoutOf(d.signal, …) !== undefined)
+    return toolTimeoutResult(timeoutMs)
+  return result
+})</code></pre>
+    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/timeout-policy/src/index.ts#L55-L81">index.ts, lines 55–81</a> · how <code>next()</code> works: <a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/events.ts#L290-L307">events.ts, lines 290–307</a></p>
+
+    <h3>The prompt that summarizes a long chat</h3>
+    <p>When the context fills up, older messages are replaced by a summary. This is what the model is asked for:</p>
+    <blockquote class="prompt"><p>You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.</p><p>Include:</p><ul><li>Current progress and key decisions made</li><li>Important context, constraints, or user preferences</li><li>What remains to be done (clear next steps)</li><li>Any critical data, examples, or references needed to continue</li></ul><p>Be concise, structured, and focused on helping the next LLM seamlessly continue the work.</p></blockquote>
+    <p class="code-link"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87">summarizer.ts, lines 69–87</a></p>
+    <p>It's sent as the last message of the existing conversation, not as a new one. The start of the request stays the same, so the provider can reuse its cache.</p>
+
+    <h3>More to explore</h3>
+    <ul class="explore">
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts">A tiny plugin</a> <span>21 lines, comments included.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/session/session-checkpoint-policy/src/index.ts">Saving before anything risky</a> <span>Writes the log to disk before each model request and tool call. 83 lines.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/repair.ts#L53">Recovering from a crash</a> <span>Closes a half-finished turn, so no tool call is left without a result.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/tools/src/pipeline.ts#L314">The life of a tool call</a> <span>Look for the three <code>waterfall</code> calls: before, around and after.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts#L697">Why a plugin waits</a> <span>How Cordis checks that everything a plugin needs is there.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-tutorial/index.md">Cordis tutorial</a> <span>Build small plugins yourself, ending with a tool in the harness.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cookbook/adding-a-tool.md">Adding a tool</a> <span>The project's own guide.</span></li>
+      <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/.agents/notes/README.md">Design notes</a> <span>Why things were built this way, including ideas they rejected.</span></li>
+    </ul>
+  </section>
+
+  <p class="tab-next" hidden><button type="button" data-tab="quiz">Next: Quiz</button></p>
+  </div>
+
+  <div class="tab-panel" id="panel-quiz" role="tabpanel" aria-labelledby="tab-quiz">
+  <section class="turn-after">
+    <h2>Check yourself</h2>
+    <details>
+      <summary>A plugin rejects your message at <code>agent/pre-step</code>. What's in the log?</summary>
+      <p>The turn starts and ends with the reason <code>blocked</code>. There is no step, and your message never becomes a <code>user/message</code>, so the model won't see it later.</p>
+    </details>
+    <details>
+      <summary>The process is killed while the model is still streaming. What survives?</summary>
+      <p>Everything already saved to the log, but none of the partial reply. It's only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.</p>
+    </details>
+    <details>
+      <summary>The model alternates between two searches, forever. When does the reminder arrive?</summary>
+      <p>Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.</p>
+    </details>
+
+  </section>
+  </div>
+</div>
+
+  </div>
+
+  <nav class="post-pagination">
+    
+      <a class="pagination-link" href="/preview/pr-17/2025/09/04/bob-ross-word-cloud/">
+        <span>Previous</span>
+        <strong>Bob Ross word cloud</strong>
+      </a>
+    
+    
+  </nav>
+</article>
+
+      </main>
+
+      <footer class="site-footer">
+        <p>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</p>
+        <div class="footer-links">
+          <a href="/preview/pr-17/">Posts</a>
+          <a href="/preview/pr-17/feed.xml">RSS</a>
+          <a href="https://github.com/andrewm4894">GitHub</a>
+          <a href="https://www.linkedin.com/in/andrewm4894/">LinkedIn</a>
+          <a href="https://x.com/andrewm4894">X</a>
+        </div>
+      </footer>
+    </div>
+    <script src="/preview/pr-17/assets/js/turn.js?v=20261231211051"></script>
+  </body>
+</html>

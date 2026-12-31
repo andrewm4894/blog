@@ -1,0 +1,816 @@
+.site-frame:has(.turn) {
+  max-width: var(--wide-width);
+}
+
+.turn {
+  --model: #0f5c79;
+  --model-soft: #e8f2f6;
+}
+
+.turn [hidden] {
+  display: none;
+}
+
+.turn {
+  margin-top: 2.5rem;
+}
+
+.turn-map {
+  max-width: 600px;
+  margin: 0 0 3rem;
+}
+
+.turn-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.turn-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+
+.turn-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.6rem;
+}
+
+.turn-controls button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.turn-controls button[data-go="-1"] {
+  background: transparent;
+  color: var(--accent);
+}
+
+.turn-controls button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.turn-controls button:focus-visible,
+.turn summary:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.turn-count {
+  margin-left: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.stop h2 {
+  margin-top: 0;
+  font-size: 1.5rem;
+}
+
+.stop + .stop {
+  margin-top: 2.5rem;
+}
+
+.is-stepping .stop + .stop {
+  margin-top: 0;
+}
+
+.hook {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.hook b {
+  font-weight: 600;
+}
+
+.turn-log-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem 1rem;
+  min-height: 44px;
+}
+
+.turn-log-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.turn-log-head label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.turn-log ol {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: seq -1;
+}
+
+.turn-log li {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1.4rem 10.6rem minmax(0, 1fr);
+  column-gap: 0.6rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 4px;
+  counter-increment: seq;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  transition: opacity 0.15s;
+}
+
+.turn-log li::before {
+  content: counter(seq);
+  color: var(--muted);
+  font-family: "IBM Plex Mono", monospace;
+  text-align: right;
+}
+
+.turn-log li code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.turn-log li span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.turn-log li[data-model] code {
+  color: var(--model);
+}
+
+.turn-log li.is-new {
+  background: var(--accent-soft);
+}
+
+.turn-log li.is-new[data-model] {
+  background: var(--model-soft);
+}
+
+.turn-log li.is-future {
+  opacity: 0.28;
+}
+
+.model-only .turn-log li:not([data-model]),
+.model-only .turn-log li.is-future {
+  display: none;
+}
+
+.turn-key {
+  margin: 0.8rem 0 0;
+  padding-left: 0.6rem;
+  color: var(--model);
+  font-size: 0.84rem;
+}
+
+.turn-after {
+  max-width: 42rem;
+  margin-top: 3.5rem;
+}
+
+.turn-after h2 {
+  margin-top: 2.5rem;
+  font-size: 1.5rem;
+}
+
+.turn-after details {
+  border-top: 1px solid var(--line);
+}
+
+.turn-after summary {
+  padding: 0.8rem 0;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .turn-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-log li {
+    transition: none;
+  }
+}
+
+.nudge {
+  --model: #0f5c79;
+  --model-soft: #e8f2f6;
+  margin: 2.5rem 0 3rem;
+}
+
+.nudge [hidden] {
+  display: none;
+}
+
+.nudge-body {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 1.8rem;
+  align-items: start;
+}
+
+.nudge button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.nudge button:focus-visible,
+.nudge-log:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.nudge-buttons {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.nudge-buttons button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  text-align: left;
+}
+
+.nudge-buttons button[data-tool] {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.88rem;
+}
+
+.nudge-buttons button:hover {
+  border-color: var(--accent);
+}
+
+.nudge-state {
+  min-height: 3.2em;
+  margin: 1rem 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.nudge-presets {
+  margin: 0 0 0.6rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.nudge-presets button,
+.nudge-clear {
+  display: block;
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 0.92rem;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.nudge-log {
+  height: 29rem;
+  padding: 0.8rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.nudge-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.nudge-log ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nudge-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.nudge-log li code {
+  padding: 0;
+  background: transparent;
+}
+
+.nudge-log li small {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.nudge-log li.is-reminder {
+  flex-direction: column-reverse;
+  gap: 0.2rem;
+  margin: 0.4rem 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 6px;
+  background: var(--model-soft);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nudge-log li.is-reminder small {
+  color: var(--model);
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .nudge-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.8rem;
+  }
+
+  /* Put the log straight after the buttons, so each tap's result is on screen. */
+  .nudge-controls {
+    display: contents;
+  }
+
+  .nudge-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .nudge-state {
+    min-height: 1.6em;
+    margin: 0;
+  }
+
+  .nudge-log {
+    order: 1;
+    height: 20rem;
+  }
+
+  .nudge-presets,
+  .nudge-clear {
+    order: 2;
+    margin: 0;
+  }
+}
+
+.turn-after.plugs-section {
+  margin: 0 0 3.5rem;
+}
+
+.plugs {
+  margin: 1.6rem 0;
+}
+
+.plugs ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.plugs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  margin: 0;
+  padding: 0.2rem 0 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.plugs label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plugs input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0;
+  accent-color: var(--model);
+}
+
+.plugs small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.plugs small code {
+  padding: 0;
+  background: transparent;
+}
+
+.plugs-state {
+  color: var(--model);
+  font-size: 0.88rem;
+  text-align: right;
+}
+
+.plugs .is-off label,
+.plugs .is-waiting label,
+.plugs .is-off .plugs-state {
+  color: var(--muted);
+}
+
+.plugs .is-waiting .plugs-state {
+  color: #9a3412;
+}
+
+.plugs-result {
+  min-height: 1.75em;
+  margin: 0 0 0.9rem;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 1.6rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--line-strong);
+  scroll-margin-top: 1rem;
+}
+
+.tabs button {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding: 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.98rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--model);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs button:focus-visible,
+.tab-next button:focus-visible {
+  outline: 2px solid var(--model);
+  outline-offset: 2px;
+}
+
+.tab-panel > .turn-after:first-child,
+.tab-panel > .turn-after:first-child h2 {
+  margin-top: 0;
+}
+
+.turn-intro {
+  max-width: 42rem;
+}
+
+.turn-intro + .turn-body {
+  margin-top: 2rem;
+}
+
+.tab-next {
+  margin: 2.5rem 0 0;
+}
+
+.tab-next button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tab-next button:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .tabs {
+    justify-content: space-between;
+    gap: 0.6rem;
+  }
+
+  .tabs button {
+    font-size: 0.92rem;
+  }
+}
+
+.turn-after h3 {
+  margin-top: 2.6rem;
+  font-size: 1.2rem;
+}
+
+.iface svg {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  height: auto;
+}
+
+.anatomy {
+  margin: 1.2rem 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.anatomy div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+}
+
+.anatomy div + div {
+  border-top: 1px solid var(--line-strong);
+}
+
+.anatomy dt {
+  padding: 0.75rem 0.9rem;
+  background: var(--model-soft);
+  color: var(--model);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.anatomy dd {
+  margin: 0;
+}
+
+.anatomy pre {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  font-size: 0.82rem;
+}
+
+.effect {
+  margin: 1.2rem 0 0;
+}
+
+.effect-card {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.effect-card p {
+  margin: 0.7rem 0 0;
+  padding: 0 0.8rem;
+}
+
+.effect-card small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.effect-card i {
+  display: block;
+  height: 0.5rem;
+  margin-top: 0.45rem;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.effect-card .effect-new {
+  padding: 0.7rem 0.8rem;
+  border-radius: 6px;
+  background: var(--model-soft);
+}
+
+.effect-card .effect-new small {
+  color: var(--model);
+  font-weight: 600;
+}
+
+.effect-call {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.effect-call code {
+  padding: 0;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  .anatomy div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .anatomy dt {
+    padding: 0.35rem 0.9rem;
+  }
+}
+
+.turn-after h3 code {
+  padding: 0;
+  background: transparent;
+}
+
+.turn-after .layers {
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.layers li {
+  margin: 0 0 0.4rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.layers b {
+  display: block;
+  color: var(--text);
+}
+
+.layers li:last-child {
+  border-color: var(--model);
+  background: var(--model-soft);
+}
+
+.layers li:last-child b {
+  color: var(--model);
+}
+
+.tab-sources {
+  max-width: 42rem;
+  margin: 2.5rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+
+.tab-sources a {
+  color: inherit;
+}
+
+.built-ins {
+  margin: 1.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.built-ins summary {
+  font-weight: 600;
+}
+
+.built-ins summary span {
+  margin-left: 0.3rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.built-ins dl {
+  margin: 0 0 1rem;
+}
+
+.built-ins dl div {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.35rem 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.built-ins dt {
+  color: var(--model);
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.built-ins dt small {
+  display: block;
+  color: var(--muted);
+  font-family: "IBM Plex Sans", sans-serif;
+}
+
+.built-ins dd {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .built-ins dl div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0.45rem 0;
+  }
+}
+
+.code-link {
+  margin-top: -0.8rem;
+  font-size: 0.88rem;
+}
+
+.prompt {
+  padding: 1rem 1.2rem;
+  border-left-color: var(--model);
+  background: var(--model-soft);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.prompt p:last-child {
+  margin-bottom: 0;
+}
+
+.prompt + .code-link {
+  margin-top: 0;
+}
+
+.turn-after .explore {
+  padding: 0;
+  list-style: none;
+}
+
+.explore li {
+  margin: 0;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.explore a {
+  font-weight: 600;
+}
+
+.explore span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 480px) {
+  .tabs {
+    gap: 0.35rem;
+  }
+
+  .tabs button {
+    font-size: 0.84rem;
+  }
+}
