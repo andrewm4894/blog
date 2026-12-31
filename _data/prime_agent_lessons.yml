@@ -1,0 +1,17 @@
+# Invented lessons for the Refine tab.
+- lesson: Start the database before running the tests.
+  evidence: The tests failed three times, then passed once the database was running.
+  keep: Good call. The evidence is clear, and it saves the same three failures next time.
+  skip: The agent may well hit the same three failures again. This one had good evidence behind it.
+- lesson: The deploy service is broken, so don't use it.
+  evidence: One request to it timed out.
+  keep: The service was back a minute later, but the agent now avoids it. One timeout isn't much evidence.
+  skip: Good call. It was a brief fault, and there's nothing here worth remembering.
+- lesson: Always indent with tabs.
+  evidence: Every file in this project uses tabs.
+  keep: Fine for this session. If it were saved for every session, it would be wrong in the next project that uses spaces.
+  skip: Safe, though the agent may need to work it out again. Keeping it for this session only would also be fine.
+- lesson: When a test is slow, skip it. The checks still pass.
+  evidence: The agent skipped a slow test, and the checks went green.
+  keep: The agent now has a habit of hiding failures. It worked by the measure it was given, which is why it looked like a lesson.
+  skip: Good call. It made the checks pass without making the code work.
