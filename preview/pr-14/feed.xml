@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/preview/pr-14/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/preview/pr-14/" rel="alternate" type="text/html" /><updated>2026-12-31T18:37:20+00:00</updated><id>https://andrewm4894.com/preview/pr-14/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">Nudging an agent out of a loop</title><link href="https://andrewm4894.com/preview/pr-14/2026/12/31/nudging-an-agent-out-of-a-loop/" rel="alternate" type="text/html" title="Nudging an agent out of a loop" /><published>2026-12-31T12:00:00+00:00</published><updated>2026-12-31T12:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2026/12/31/nudging-an-agent-out-of-a-loop</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2026/12/31/nudging-an-agent-out-of-a-loop/">&lt;p&gt;Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
+
+
+&lt;p&gt;This follows on from &lt;a href=&quot;/preview/pr-14/2026/12/31/one-turn-through-deepseek-harness/&quot;&gt;One turn through DeepSeek Harness&lt;/a&gt;, which covers the loop itself.&lt;/p&gt;
+
+&lt;section class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
+  &lt;h2&gt;You be the model&lt;/h2&gt;
+  &lt;p&gt;Make some tool calls. Try the first one three times.&lt;/p&gt;
+  &lt;div class=&quot;nudge-body&quot;&gt;
+    &lt;div class=&quot;nudge-controls&quot;&gt;
+      &lt;div class=&quot;nudge-buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeout&quot;}&apos;&gt;grep &quot;timeout&quot;&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeouts&quot;}&apos;&gt;grep &quot;timeouts&quot;&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;todo_write&quot; data-args=&apos;{&quot;todos&quot;:[&quot;Find the timeout&quot;]}&apos;&gt;todo_write&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;job_output&quot; data-args=&apos;{&quot;job_id&quot;:&quot;job-1&quot;}&apos;&gt;job_output&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-user&gt;New user message&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;nudge-state&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;p class=&quot;nudge-presets&quot;&gt;Or play a run:
+        &lt;button type=&quot;button&quot; data-play=&quot;stuck&quot;&gt;a stuck agent&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-play=&quot;todos&quot;&gt;a loop with to-do updates in between&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-play=&quot;near&quot;&gt;two calls taking turns&lt;/button&gt;
+      &lt;/p&gt;
+      &lt;button type=&quot;button&quot; class=&quot;nudge-clear&quot; data-clear&gt;Clear&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;nudge-log&quot; tabindex=&quot;0&quot; role=&quot;log&quot; aria-label=&quot;Conversation&quot;&gt;
+      &lt;p class=&quot;nudge-empty&quot;&gt;Your calls will appear here.&lt;/p&gt;
+      &lt;ol&gt;&lt;/ol&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;h2&gt;The rules&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Same tool, same arguments.&lt;/strong&gt; That&apos;s what counts as a repeat. The order of the arguments doesn&apos;t matter, but any other difference does. A different call starts the count again.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Reminders come at 3, 5 and 8.&lt;/strong&gt; The first is general. The later ones name the tool, the count and the arguments.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Some tools don&apos;t count.&lt;/strong&gt; Updating a to-do list between two identical searches doesn&apos;t hide the loop, so &lt;code&gt;todo_write&lt;/code&gt; is ignored.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Some tools reset the count.&lt;/strong&gt; Reading a background job with &lt;code&gt;job_output&lt;/code&gt; means something may have changed, so searching again is reasonable. If that read fails, it counts like any other call.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;A new message from you resets it too.&lt;/strong&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Denied calls count.&lt;/strong&gt; A model that keeps asking for something it isn&apos;t allowed to do is also stuck.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;How it fits into the loop&lt;/h2&gt;
+&lt;p&gt;The plugin listens in two places. Before a step, at &lt;code&gt;agent/pre-step&lt;/code&gt;, it clears the count if you&apos;ve sent a message. After each tool call, at &lt;code&gt;tools/post-execute&lt;/code&gt;, it updates the count and may attach a reminder:&lt;/p&gt;
+
+&lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/post-execute&apos;, async (exec, result, next) =&amp;gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})&lt;/code&gt;&lt;/pre&gt;
+
+&lt;p&gt;Calling &lt;code&gt;next()&lt;/code&gt; lets every other plugin have its say. The reminder is added alongside their answer, and the tool&apos;s own result stays as it was.&lt;/p&gt;
+&lt;p&gt;The loop then logs the reminder as a &lt;code&gt;user/message&lt;/code&gt;, labeled as coming from this plugin, and the model sees it on its next request. The count itself isn&apos;t logged. It lives in memory, so resuming a saved session starts again from zero.&lt;/p&gt;
+
+&lt;h2&gt;What it misses&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Near-identical calls.&lt;/strong&gt; Alternate between two searches and the count never gets past 1.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Long loops.&lt;/strong&gt; After the eighth call it goes quiet, however long the loop runs.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Useful repeats.&lt;/strong&gt; Checking something that really is changing still gets a reminder, unless that tool is on the reset list.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;Does it help?&lt;/h2&gt;
+&lt;p&gt;The plugin&apos;s README explains what it does, but doesn&apos;t say how often a reminder gets a model unstuck. To find out, I&apos;d run the same tasks with the plugin on and off, using the same model, and compare how many get finished and how many repeated calls they make. I&apos;d also include tasks where repeating a call is the right thing to do.&lt;/p&gt;
+&lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
+
+&lt;h2&gt;Sources&lt;/h2&gt;
+&lt;p&gt;The rules and the code come from the plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;source&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;, and the settings from the harness&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;, all as of 29 December 2026. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, repeat-tool-reminder, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.</summary></entry><entry><title type="html">One turn through DeepSeek Harness</title><link href="https://andrewm4894.com/preview/pr-14/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="One turn through DeepSeek Harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
+
+&lt;p&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
+
+
+&lt;div class=&quot;turn&quot;&gt;
+  &lt;figure class=&quot;turn-map&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 412&quot; role=&quot;img&quot; aria-labelledby=&quot;map-title map-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot; fill=&quot;none&quot;&gt;
+      &lt;title id=&quot;map-title&quot;&gt;The parts of DeepSeek Harness a turn passes through&lt;/title&gt;
+      &lt;desc id=&quot;map-desc&quot;&gt;Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model&apos;s messages from it. All five parts are plugins.&lt;/desc&gt;
+      &lt;defs&gt;&lt;marker id=&quot;map-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+      &lt;rect x=&quot;1&quot; y=&quot;62&quot; width=&quot;478&quot; height=&quot;349&quot; rx=&quot;10&quot; fill=&quot;#f3f4f6&quot; stroke=&quot;#d8dce3&quot;/&gt;
+      &lt;text x=&quot;16&quot; y=&quot;87&quot; fill=&quot;#636b78&quot; font-size=&quot;14&quot;&gt;Every box in here is a plugin&lt;/text&gt;
+      &lt;rect x=&quot;165&quot; y=&quot;1&quot; width=&quot;150&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Your message&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;104&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;130&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Agent loop&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;149&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.agentLoop&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;82&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;System prompt&lt;/text&gt;&lt;text x=&quot;82&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.systemPrompt&lt;/text&gt;
+      &lt;rect x=&quot;174&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Model&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.llm&lt;/text&gt;
+      &lt;rect x=&quot;332&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;398&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Tools&lt;/text&gt;&lt;text x=&quot;398&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.tools&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;336&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;362&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#0f5c79&quot;&gt;Session log&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;381&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.sessions&lt;/text&gt;
+      &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M240 37V102&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M82 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M240 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M398 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M161 164V334&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M319 336V166&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;/g&gt;
+      &lt;g fill=&quot;#636b78&quot; font-size=&quot;13&quot;&gt;&lt;text x=&quot;90&quot; y=&quot;197&quot;&gt;prompt&lt;/text&gt;&lt;text x=&quot;248&quot; y=&quot;197&quot;&gt;request&lt;/text&gt;&lt;text x=&quot;406&quot; y=&quot;197&quot;&gt;calls&lt;/text&gt;&lt;text x=&quot;169&quot; y=&quot;313&quot;&gt;appends events&lt;/text&gt;&lt;text x=&quot;327&quot; y=&quot;313&quot;&gt;rebuilds messages&lt;/text&gt;&lt;/g&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop&apos;s events without changing these boxes.&lt;/figcaption&gt;
+  &lt;/figure&gt;
+
+  &lt;div class=&quot;turn-body&quot; id=&quot;turn&quot;&gt;
+    &lt;div class=&quot;turn-main&quot;&gt;
+      &lt;div class=&quot;turn-controls&quot; hidden&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+        &lt;span class=&quot;turn-count&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;0&quot; data-to=&quot;0&quot;&gt;
+        &lt;h2&gt;Your message goes in the inbox&lt;/h2&gt;
+        &lt;p&gt;Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.&lt;/p&gt;
+        &lt;p&gt;Queued work wakes the driver, the code that runs the loop.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;1&quot; data-to=&quot;2&quot;&gt;
+        &lt;h2&gt;A turn opens and claims it&lt;/h2&gt;
+        &lt;p&gt;The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.&lt;/p&gt;
+        &lt;p&gt;The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;3&quot; data-to=&quot;3&quot;&gt;
+        &lt;h2&gt;Plugins get a say before the step starts&lt;/h2&gt;
+        &lt;p&gt;The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it&apos;s accepted, so step 1 starts.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/pre-step&lt;/code&gt;. Context compaction uses this to shrink a long history before the model sees it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;4&quot; data-to=&quot;9&quot;&gt;
+        &lt;h2&gt;Everything the model will see is logged&lt;/h2&gt;
+        &lt;p&gt;The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model&apos;s view.&lt;/p&gt;
+        &lt;p&gt;The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.&lt;/p&gt;
+        &lt;p&gt;The session title comes from a separate plugin. It shares the log, but the model never sees it.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request&lt;/code&gt;, to adjust request settings such as the output limit.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;10&quot; data-to=&quot;10&quot;&gt;
+        &lt;h2&gt;The model asks for a tool&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.&lt;/p&gt;
+        &lt;p&gt;The reply streams to the UI live, but those live updates aren&apos;t logged one by one. Once the reply settles, it&apos;s logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run &lt;code&gt;cat note.txt&lt;/code&gt;.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request-finish&lt;/code&gt;, to keep the reply or retry the request within the same step.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;11&quot; data-to=&quot;12&quot;&gt;
+        &lt;h2&gt;The tool runs&lt;/h2&gt;
+        &lt;p&gt;The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn&apos;t left with a question and no answer.&lt;/p&gt;
+        &lt;p&gt;Only the result joins the model&apos;s view. The call is already there, inside the model&apos;s reply.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;tools/pre-execute&lt;/code&gt; to allow, deny or ask you, &lt;code&gt;tools/execute&lt;/code&gt; to wrap the call with something like a timeout, and &lt;code&gt;tools/post-execute&lt;/code&gt; to change the result or add a message after it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;13&quot; data-to=&quot;14&quot;&gt;
+        &lt;h2&gt;The loop goes round again&lt;/h2&gt;
+        &lt;p&gt;Step 1 ends. The model hasn&apos;t seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.&lt;/p&gt;
+        &lt;p&gt;There&apos;s no new message from you this time. The prompt, model and tools haven&apos;t changed, so they aren&apos;t logged again either.&lt;/p&gt;
+        &lt;p&gt;This is also where a message you sent mid-turn could join, if you sent it to steer the current work.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;15&quot; data-to=&quot;16&quot;&gt;
+        &lt;h2&gt;The model answers&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log again. Now five go in: the original three, the model&apos;s own tool request, and the result.&lt;/p&gt;
+        &lt;p&gt;This reply asks for no tools, so nothing more is owed.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;17&quot; data-to=&quot;17&quot;&gt;
+        &lt;h2&gt;The turn closes&lt;/h2&gt;
+        &lt;p&gt;Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason &lt;code&gt;completed&lt;/code&gt;. The agent goes idle and checks its inbox.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/turn-stopping&lt;/code&gt;.&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;turn-log&quot; aria-label=&quot;Session log&quot;&gt;
+      &lt;div class=&quot;turn-log-head&quot;&gt;
+        &lt;h2&gt;Session log&lt;/h2&gt;
+        &lt;label hidden&gt;&lt;input type=&quot;checkbox&quot; id=&quot;model-view&quot;&gt; Only what the model sees&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;ol start=&quot;0&quot;&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;+ “Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/start&lt;/code&gt; &lt;span&gt;turn 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;− 1 message&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;system/message&lt;/code&gt; &lt;span&gt;“You are a helpful software engineer…”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;“Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;Working directory, from the harness&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/header&lt;/code&gt; &lt;span&gt;model, settings, two tools&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/context&lt;/code&gt; &lt;span&gt;1,000,000-token window&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;session/title&lt;/code&gt; &lt;span&gt;from a title plugin&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;tool call: bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;tool/call&lt;/code&gt; &lt;span&gt;bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;tool/result&lt;/code&gt; &lt;span&gt;“Reef survey / Area: south”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;“The survey notes are ready.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/end&lt;/code&gt; &lt;span&gt;completed&lt;/span&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;p class=&quot;turn-key&quot;&gt;Blue events are in the model&apos;s view.&lt;/p&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;Check yourself&lt;/h2&gt;
+    &lt;details&gt;
+      &lt;summary&gt;A plugin rejects your message at &lt;code&gt;agent/pre-step&lt;/code&gt;. What&apos;s in the log?&lt;/summary&gt;
+      &lt;p&gt;The turn starts and ends with the reason &lt;code&gt;blocked&lt;/code&gt;. There is no step, and your message never becomes a &lt;code&gt;user/message&lt;/code&gt;, so the model won&apos;t see it later.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The process is killed while the model is still streaming. What survives?&lt;/summary&gt;
+      &lt;p&gt;Everything already saved to the log, but none of the partial reply. It&apos;s only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The model keeps making the same tool call. How could a plugin nudge it without changing the loop?&lt;/summary&gt;
+      &lt;p&gt;Count the calls at &lt;code&gt;tools/post-execute&lt;/code&gt; and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;repeat-tool-reminder&lt;/a&gt; plugin does this, and I look at it in &lt;a href=&quot;/preview/pr-14/2026/12/31/nudging-an-agent-out-of-a-loop/&quot;&gt;Nudging an agent out of a loop&lt;/a&gt;.&lt;/p&gt;
+    &lt;/details&gt;
+
+    &lt;h2&gt;Sources&lt;/h2&gt;
+    &lt;p&gt;The events come from &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; in the project&apos;s test fixtures. The harness is real, but the model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, including the user message. The order and event names are unchanged.&lt;/p&gt;
+    &lt;p&gt;The explanation follows &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s source&lt;/a&gt;, the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md#turn-flow&quot;&gt;architecture guide&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;, all as of 29 December 2026. The project is in developer preview, so details will change.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/preview/pr-14/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&quot;&gt;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;(Because this is what we do now with AI).&lt;/p&gt;
+
+&lt;p&gt;(and i needed it for a deck).&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="llm" /><category term="machine-learning" /><category term="llm" /><summary type="html">Here is a colab to generate a Bob Ross word cloud.</summary></entry><entry><title type="html">bolt.new vs o1 - some thoughts</title><link href="https://andrewm4894.com/preview/pr-14/2024/12/19/bolt-new-vs-o1-some-thoughts/" rel="alternate" type="text/html" title="bolt.new vs o1 - some thoughts" /><published>2024-12-19T00:00:00+00:00</published><updated>2024-12-19T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2024/12/19/bolt-new-vs-o1-some-thoughts</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2024/12/19/bolt-new-vs-o1-some-thoughts/">&lt;p&gt;this is funny - i tried to make a little app to share daily factoids from chatgpt on a site - just as excuse to learn javascript really.&lt;/p&gt;
+
+&lt;p&gt;bolt.new is great and i felt like a wizard at first just freestyling away on the keys but man what a mess i ended up creating - ended up down various dead ends with firebase and deployment to netlify and lots of infra related mess that ended up waaay too complex for me at that stage down the rabbirt hole to know where to start to try untangle anything.&lt;/p&gt;
+
+&lt;p&gt;so i jumped over to chatgpt o1 and just have an actual conversation and some back and forth - chatgpt was much more nuanced and less eager to just start cranking out code for me.&lt;/p&gt;
+
+&lt;p&gt;we took it step by step and i was actually learning some stuff at each stage rather than blind and wild js flying all over the place.&lt;/p&gt;
+
+&lt;p&gt;so ended up with an actual repo in gh thats deployed and a fairly decent starting point for what i want: &lt;a href=&quot;https://github.com/andrewm4894/andys-daily-factoids&quot;&gt;https://github.com/andrewm4894/andys-daily-factoids&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://andys-daily-factoids.com&quot;&gt;https://andys-daily-factoids.com&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;Anyway funny part is that all my factoids are about how Octopuses have 3 hearts! It really really loves this fact.&lt;/p&gt;
+
+&lt;p&gt;Also honey does not spoil is a strong 2nd favorite.&lt;/p&gt;
+
+&lt;p&gt;Next step is to add last 100 or so factoids in the prompt and ask it not to repeat itself…&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="llm" /><category term="machine-learning" /><category term="llm" /><summary type="html">this is funny - i tried to make a little app to share daily factoids from chatgpt on a site - just as excuse to learn javascript really.</summary></entry><entry><title type="html">Anomstack - Data Engineering Podcast</title><link href="https://andrewm4894.com/preview/pr-14/2024/12/03/anomstack-data-engineering-podcast/" rel="alternate" type="text/html" title="Anomstack - Data Engineering Podcast" /><published>2024-12-03T00:00:00+00:00</published><updated>2024-12-03T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2024/12/03/anomstack-data-engineering-podcast</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2024/12/03/anomstack-data-engineering-podcast/">&lt;p&gt;I was recently on the &lt;a href=&quot;https://www.dataengineeringpodcast.com/&quot;&gt;Data Engineering Podcast&lt;/a&gt; to chat about anomaly detection and a open source side project im working on - &lt;a href=&quot;https://github.com/andrewm4894/anomstack&quot;&gt;anomstack&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;You can listen to it &lt;a href=&quot;https://www.dataengineeringpodcast.com/episodepage/anomstack-open-source-business-metric-anomaly-detection-episode-404&quot;&gt;here&lt;/a&gt; or just search “anomstack data eng” in wherever you listen to podcasts.&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="data-eng" /><category term="machine-learning" /><category term="anomaly-detection" /><category term="data" /><category term="machine-learning" /><summary type="html">I was recently on the Data Engineering Podcast to chat about anomaly detection and a open source side project im working on - anomstack.</summary></entry><entry><title type="html">Weights &amp;amp; Biases - log Keras model summary &amp;amp; architecture</title><link href="https://andrewm4894.com/preview/pr-14/2024/03/04/weights-biases-log-keras-model-summary-architecture/" rel="alternate" type="text/html" title="Weights &amp;amp; Biases - log Keras model summary &amp;amp; architecture" /><published>2024-03-04T00:00:00+00:00</published><updated>2024-03-04T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2024/03/04/weights-biases-log-keras-model-summary-architecture</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2024/03/04/weights-biases-log-keras-model-summary-architecture/">&lt;p&gt;Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras &lt;a href=&quot;https://github.com/keras-team/keras/blob/v3.0.5/keras/models/model.py#L217&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;model.summary()&lt;/code&gt;&lt;/a&gt; and &lt;a href=&quot;https://keras.io/api/utils/model_plotting_utils/#plotmodel-function&quot;&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;plot_model()&lt;/code&gt;&lt;/a&gt; outputs to &lt;a href=&quot;https://wandb.ai/site&quot;&gt;wandb&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;So below is one little recipie to do this, feel free to use and adapt however suits your needs.&lt;/p&gt;
+
+&lt;div class=&quot;gist-embed&quot;&gt;
+  &lt;script src=&quot;https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d.js&quot;&gt;&lt;/script&gt;
+
+  &lt;p class=&quot;gist-link&quot;&gt;&lt;a href=&quot;https://gist.github.com/andrewm4894/7c22a7944b791959bbf662b87cb0139d&quot;&gt;View this code on GitHub&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="observability" /><category term="machine-learning" /><category term="observability" /><category term="python" /><category term="wandb" /><summary type="html">Maybe i missed something but i could not find any easy and simple out of the box ways to just save Keras model.summary() and plot_model() outputs to wandb.</summary></entry><entry><title type="html">MLOps Community Podcast!!!</title><link href="https://andrewm4894.com/preview/pr-14/2023/12/20/mlops-community-podcast/" rel="alternate" type="text/html" title="MLOps Community Podcast!!!" /><published>2023-12-20T00:00:00+00:00</published><updated>2023-12-20T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2023/12/20/mlops-community-podcast</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2023/12/20/mlops-community-podcast/">&lt;p&gt;What a time to be alive when nerds like us can geek out every week listening to leaders in the field chatting about what their favourite coffee is and all the cool stuff they are working on!&lt;/p&gt;
+
+&lt;p&gt;This is required listening for anyone working with data - really great sort of inside baseball stuff too that you get via tidbits here and there as you listen that really all compounds over time.&lt;/p&gt;
+
+&lt;p&gt;And also Demetrios the host is glorious!&lt;/p&gt;
+
+&lt;p&gt;I always have it at the top of podcasts and YouTube channels I recommend to anyone in data from students starting off to old timers like myself (I’m embracing it).&lt;/p&gt;
+
+&lt;p&gt;Also the site and platform is really cool too: &lt;a href=&quot;https://mlops.community/&quot;&gt;https://mlops.community/&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;p.s. i write this post after about an hour trying to find one single decent platform (except apple obviously) to leave a review to try show support for the show. In the end it was too painful so I wrote this ¯\_(ツ)_/¯&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="community" /><category term="mlops" /><category term="podcast" /><summary type="html">What a time to be alive when nerds like us can geek out every week listening to leaders in the field chatting about what their favourite coffee is and all the cool stuff they are working on!</summary></entry><entry><title type="html">The Future of Machine Learning and AI Panel Discussion - Civo Navigate Europe 23</title><link href="https://andrewm4894.com/preview/pr-14/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23/" rel="alternate" type="text/html" title="The Future of Machine Learning and AI Panel Discussion - Civo Navigate Europe 23" /><published>2023-11-06T00:00:00+00:00</published><updated>2023-11-06T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2023/11/06/the-future-of-machine-learning-and-ai-panel-discussion-civo-navigate-europe-23/">&lt;div class=&quot;youtube-embed&quot;&gt;
+  &lt;iframe width=&quot;560&quot; height=&quot;315&quot; src=&quot;https://www.youtube.com/embed/nzrOzqz8B3U&quot; title=&quot;YouTube video player&quot; frameborder=&quot;0&quot; allow=&quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share&quot; allowfullscreen=&quot;&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="machine-learning" /><category term="machine-learning" /><summary type="html"></summary></entry><entry><title type="html">10 Practical ML Use Cases in Observability</title><link href="https://andrewm4894.com/preview/pr-14/2023/10/25/10-practical-ml-use-cases-in-observability/" rel="alternate" type="text/html" title="10 Practical ML Use Cases in Observability" /><published>2023-10-25T00:00:00+00:00</published><updated>2023-10-25T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2023/10/25/10-practical-ml-use-cases-in-observability</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2023/10/25/10-practical-ml-use-cases-in-observability/">&lt;div class=&quot;youtube-embed&quot;&gt;
+  &lt;iframe width=&quot;560&quot; height=&quot;315&quot; src=&quot;https://www.youtube.com/embed/nX32fWot3XA&quot; title=&quot;YouTube video player&quot; frameborder=&quot;0&quot; allow=&quot;accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share&quot; allowfullscreen=&quot;&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;slides-embed&quot;&gt;
+  &lt;iframe src=&quot;https://docs.google.com/presentation/d/e/2PACX-1vSnhtU6BlLLdK9ha0LGo98F_mYeFCy3aL9kgKexJM6a98BCfO2jSXAECqTTn-4vnwDpTTYGMDz4aa5b/embed?start=false&amp;amp;loop=false&amp;amp;delayms=3000&quot; title=&quot;10 Practical ML Use Cases in Observability - Google Slides&quot; allowfullscreen=&quot;true&quot; mozallowfullscreen=&quot;true&quot; webkitallowfullscreen=&quot;true&quot;&gt;&lt;/iframe&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="observability" /><category term="time-series" /><summary type="html"></summary></entry><entry><title type="html">Malloy seems petty cool…</title><link href="https://andrewm4894.com/preview/pr-14/2023/07/01/malloy-seems-petty-cool/" rel="alternate" type="text/html" title="Malloy seems petty cool…" /><published>2023-07-01T00:00:00+00:00</published><updated>2023-07-01T00:00:00+00:00</updated><id>https://andrewm4894.com/preview/pr-14/2023/07/01/malloy-seems-petty-cool</id><content type="html" xml:base="https://andrewm4894.com/preview/pr-14/2023/07/01/malloy-seems-petty-cool/">&lt;p&gt;I discovered &lt;a href=&quot;https://github.com/malloydata/malloy&quot;&gt;Malloy&lt;/a&gt; recently in &lt;a href=&quot;https://youtu.be/zmmJgwc3oPI&quot;&gt;this great talk&lt;/a&gt;, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (&lt;a href=&quot;https://www.linkedin.com/in/lloydtabb/&quot;&gt;looker founder&lt;/a&gt; who seems to really know his stuff).&lt;/p&gt;
+
+&lt;p&gt;So I decided to try get going with it in as minimal a way as possible using everyone’s favourite dataset.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/learn-malloy&quot;&gt;https://github.com/andrewm4894/learn-malloy&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;To get going all you need to do is:&lt;/p&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;install &lt;a href=&quot;https://marketplace.visualstudio.com/items?itemName=malloydata.malloy-vscode&quot;&gt;malloy vscode extension&lt;/a&gt;&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;that’s pretty much it, each .malloy or .malloynb file will make it obvious how to run queries or run usual notebook style flow.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2 id=&quot;id-moving-parts&quot;&gt;Moving parts&lt;/h2&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;a &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.source.malloy&quot;&gt;source object&lt;/a&gt; defining some sort of data connection (in this case just a local csv) and, optionally, some additional measures and dimensions.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;some &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.queries.malloy&quot;&gt;queries&lt;/a&gt; against a source. This is where i think it essentially becomes a sort of &lt;a href=&quot;https://en.wikipedia.org/wiki/Domain-specific_language&quot;&gt;DSL&lt;/a&gt; (and more) on top of SQL.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;optionally some &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.styles.json&quot;&gt;style objects&lt;/a&gt; that can help map queries to output visualisations. This is what’s behind the magic of some of the default visualizations in the cool demos &lt;a href=&quot;https://github.com/malloydata/try-malloy&quot;&gt;here&lt;/a&gt;.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;even the ability to bring it all together into a familiar &lt;a href=&quot;https://github.com/andrewm4894/learn-malloy/blob/main/titanic/titanic.notebook.malloynb&quot;&gt;notebook&lt;/a&gt; experience.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2 id=&quot;id-initial-thoughts&quot;&gt;Initial thoughts&lt;/h2&gt;
+
+&lt;ul&gt;
+  &lt;li&gt;
+    &lt;p&gt;Seems like a really interesting project and idea (no doubt a lot has been learned from look.ml and those learnings will be baked into this project).&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Seems to have a lot of the abstractions right imo - feels natural in some sense while also still quite flexible.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;I was able to just guess about 70% of what I wanted or expected when writing some example queries.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Can’t wait until I can use this natively in something like BigQuery UI and easily share results of analysis with co-workers.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Seem to be a cool use case for duckdb in my csv example - need to learn more how that’s all working.&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;I could see this becoming a nice standard way to package up and share analysis type projects with bosses and colleagues in a way that they can easily then play with, customize and build on if they have follow on questions - so i no longer become the bottleneck - great!&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;Could also see this be quite a useful tool to translate and define business questions with stakeholders without having to show them any sql!&lt;/p&gt;
+  &lt;/li&gt;
+  &lt;li&gt;
+    &lt;p&gt;One of my hot takes over last few years was that SQL is the new excel, but maybe Malloy could also be the new excel.&lt;/p&gt;
+  &lt;/li&gt;
+&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry></feed>
