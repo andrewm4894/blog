@@ -36,9 +36,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/site.css?v=20261231211604">
+    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/site.css?v=20261231211737">
 
-    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/turn.css?v=20261231211604">
+    <link rel="stylesheet" href="/preview/learning-plugins/assets/css/turn.css?v=20261231211737">
 
     
       <meta name="robots" content="noindex">
@@ -538,7 +538,7 @@
           <div><dt>session</dt><dd>Holds the session log</dd></div>
           <div><dt>tools</dt><dd>Registers tools and runs tool calls</dd></div>
           <div><dt>tool-registry-native</dt><dd>Offers tools to the model as normal function calls</dd></div>
-          <div><dt>tool-registry-ptc</dt><dd>Lets the model call tools by writing a program instead</dd></div>
+          <div><dt>tool-registry-ptc <small>off by default</small></dt><dd>Lets the model call tools by writing a program instead</dd></div>
           
         </dl>
       </details>
@@ -579,7 +579,7 @@
           <div><dt>tool-fs</dt><dd>Tools to read, write and edit files, and view images</dd></div>
           <div><dt>tool-fs-search</dt><dd>Tools to find files and search inside them</dd></div>
           <div><dt>fs-sandbox</dt><dd>Keeps file changes inside the workspace</dd></div>
-          <div><dt>fs-observation-policy</dt><dd>Makes the model read a file before changing it</dd></div>
+          <div><dt>fs-observation-policy <small>off by default</small></dt><dd>Makes the model read a file before changing it</dd></div>
           <div><dt>tool-bash</dt><dd>The Bash tool, on Mac and Linux</dd></div>
           <div><dt>tool-pwsh</dt><dd>The PowerShell tool, on Windows</dd></div>
           <div><dt>bash-sandbox</dt><dd>Runs Bash commands in the sandbox</dd></div>
@@ -722,7 +722,7 @@
         <summary>App plumbing <span>10</span></summary>
         <dl>
           <div><dt>plugin-manager</dt><dd>Installs and enables plugins</dd></div>
-          <div><dt>tool-plugin-manager</dt><dd>Lets an agent manage plugins</dd></div>
+          <div><dt>tool-plugin-manager <small>off by default</small></dt><dd>Lets an agent manage plugins</dd></div>
           <div><dt>config-editor</dt><dd>Saves and applies config changes</dd></div>
           <div><dt>settings</dt><dd>Shows plugin settings as forms</dd></div>
           <div><dt>hmr</dt><dd>Reloads plugins and config when files change</dd></div>
@@ -730,7 +730,7 @@
           <div><dt>typert</dt><dd>Stores type information for the app's API</dd></div>
           <div><dt>typert-loader</dt><dd>Loads that information from each plugin</dd></div>
           <div><dt>typert-gateway</dt><dd>Carries calls between the UI and the harness</dd></div>
-          <div><dt>agent-preset-registry</dt><dd>Sets up agents from presets</dd></div>
+          <div><dt>agent-preset-registry <small>off by default</small></dt><dd>Sets up agents from presets</dd></div>
           
         </dl>
       </details>
@@ -872,6 +872,6 @@
         </div>
       </footer>
     </div>
-    <script src="/preview/learning-plugins/assets/js/turn.js?v=20261231211604"></script>
+    <script src="/preview/learning-plugins/assets/js/turn.js?v=20261231211737"></script>
   </body>
 </html>
