@@ -21,9 +21,4 @@ jobs:
       - name: Delete previews of closed PRs and deleted branches
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          branches=$(git ls-remote --heads origin | sed 's#.*refs/heads/##' | sed 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]')
-          prs=$(gh pr list --state open --limit 200 --json number --jq '.[] | "pr-\(.number)"')
-          # Word splitting is intended: names contain only a-z, 0-9 and dashes.
-          ./scripts/publish.sh prune $branches $prs
+        run: ./scripts/publish.sh prune

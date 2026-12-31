@@ -3,9 +3,9 @@
 #
 #   publish.sh main <built-site>            replace the live site, keep previews
 #   publish.sh preview <name> <built-site>  replace one preview
-#   publish.sh prune <name>...              delete every preview not named
+#   publish.sh prune                        delete previews of deleted branches and closed PRs
 #
-# Run from a checkout whose "origin" remote can be pushed to.
+# Run from a checkout whose "origin" remote can be pushed to. "prune" also needs the gh CLI.
 
 set -euo pipefail
 
@@ -30,6 +30,13 @@ check_site() {
   fi
 }
 
+# Preview names that are still in use. Preview names are branch names with
+# everything except letters, digits and dashes replaced, in lower case.
+active_previews() {
+  git ls-remote --heads origin | cut -f2 | sed -e 's#^refs/heads/##' -e 's/[^a-zA-Z0-9-]/-/g' | tr '[:upper:]' '[:lower:]' || return 1
+  gh pr list --state open --limit 200 --json number --jq '.[] | "pr-\(.number)"'
+}
+
 apply_change() {
   case "$mode" in
     main)
@@ -46,10 +53,16 @@ apply_change() {
       rsync -a --delete --exclude=/CNAME "$2/" "$out/preview/$1/"
       ;;
     prune)
+      # Look this up after fetching gh-pages, so that a preview published in the
+      # meantime is either in this list or not in our copy.
+      if ! active="$(active_previews)" || [ -z "$active" ]; then
+        echo "Could not list branches and PRs, so not deleting anything" >&2
+        exit 1
+      fi
       for dir in "$out"/preview/*/; do
         [ -d "$dir" ] || continue
         name="$(basename "$dir")"
-        if [[ " $* " != *" $name "* ]]; then
+        if ! grep -qxF -- "$name" <<< "$active"; then
           echo "Removing preview $name"
           rm -rf "$dir"
         fi
