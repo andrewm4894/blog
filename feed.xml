@@ -1,10 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T19:34:05+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
-</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">One turn through DeepSeek Harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="One turn through DeepSeek Harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
-
-&lt;p&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T21:24:45+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">DeepSeek agent harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="DeepSeek agent harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness&quot;&gt;DeepSeek Harness&lt;/a&gt; does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.&lt;/p&gt;
 
 
 &lt;div class=&quot;turn&quot;&gt;
+  &lt;div class=&quot;tabs&quot; role=&quot;tablist&quot; aria-label=&quot;Sections&quot; hidden&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-parts&quot; aria-controls=&quot;panel-parts&quot; data-tab=&quot;parts&quot;&gt;Parts&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-plugins&quot; aria-controls=&quot;panel-plugins&quot; data-tab=&quot;plugins&quot;&gt;Plugins&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-one-turn&quot; aria-controls=&quot;panel-one-turn&quot; data-tab=&quot;one-turn&quot;&gt;Turn&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-stuck&quot; aria-controls=&quot;panel-stuck&quot; data-tab=&quot;stuck&quot;&gt;Stuck&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-compaction&quot; aria-controls=&quot;panel-compaction&quot; data-tab=&quot;compaction&quot;&gt;Compaction&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-built-ins&quot; aria-controls=&quot;panel-built-ins&quot; data-tab=&quot;built-ins&quot;&gt;Built-ins&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-code&quot; aria-controls=&quot;panel-code&quot; data-tab=&quot;code&quot;&gt;Code&lt;/button&gt;
+    &lt;button type=&quot;button&quot; role=&quot;tab&quot; id=&quot;tab-quiz&quot; aria-controls=&quot;panel-quiz&quot; data-tab=&quot;quiz&quot;&gt;Quiz&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-parts&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-parts&quot;&gt;
   &lt;figure class=&quot;turn-map&quot;&gt;
     &lt;svg viewBox=&quot;0 0 480 412&quot; role=&quot;img&quot; aria-labelledby=&quot;map-title map-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot; fill=&quot;none&quot;&gt;
       &lt;title id=&quot;map-title&quot;&gt;The parts of DeepSeek Harness a turn passes through&lt;/title&gt;
@@ -23,6 +33,175 @@
     &lt;/svg&gt;
     &lt;figcaption&gt;The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop&apos;s events without changing these boxes.&lt;/figcaption&gt;
   &lt;/figure&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;plugins&quot;&gt;Next: Plugins&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Source: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md&quot;&gt;architecture guide&lt;/a&gt;.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-plugins&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-plugins&quot;&gt;
+  &lt;section class=&quot;turn-after plugs-section&quot;&gt;
+    &lt;h2&gt;What “everything is a plugin” means&lt;/h2&gt;
+    &lt;p&gt;In most apps, plugins get added to a fixed core. Here, the parts that make it an agent are plugins too. The agent loop, the model connection, the tools and the log are all listed in one config file, next to small extras like a session title.&lt;/p&gt;
+
+    &lt;h3&gt;Cordis runs the plugins&lt;/h3&gt;
+    &lt;p&gt;&lt;a href=&quot;https://github.com/cordiverse/cordis&quot;&gt;Cordis&lt;/a&gt; is a separate open source framework, and it knows nothing about AI. It loads the plugins in the config file, connects them, passes events between them and cleans up when one unloads. It&apos;s the one fixed part, underneath everything else.&lt;/p&gt;
+    &lt;ul class=&quot;layers&quot;&gt;
+      &lt;li&gt;&lt;b&gt;Your config&lt;/b&gt; which plugins to load, and their settings&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;Plugins&lt;/b&gt; the loop, model, prompt, tools and log&lt;/li&gt;
+      &lt;li&gt;&lt;b&gt;Cordis&lt;/b&gt; only knows about plugins, services and events&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;&lt;code&gt;ctx&lt;/code&gt; is how plugins reach each other&lt;/h3&gt;
+    &lt;p&gt;When Cordis starts a plugin, it hands it an object called &lt;code&gt;ctx&lt;/code&gt;, short for context. Think of it as a shared workbench. Some plugins put services on it under a name, and others pick them up by that name.&lt;/p&gt;
+    &lt;figure class=&quot;iface&quot;&gt;
+      &lt;svg viewBox=&quot;0 0 480 278&quot; role=&quot;img&quot; aria-labelledby=&quot;ctx-title ctx-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14.5&quot; fill=&quot;none&quot;&gt;
+        &lt;title id=&quot;ctx-title&quot;&gt;Plugins sharing services through ctx&lt;/title&gt;
+        &lt;desc id=&quot;ctx-desc&quot;&gt;The session log, model, system prompt and tools plugins each put a service on ctx, named sessions, llm, systemPrompt and tools. The progress-updates plugin uses systemPrompt from ctx. The shell tool uses systemPrompt and tools.&lt;/desc&gt;
+        &lt;defs&gt;&lt;marker id=&quot;ctx-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+        &lt;rect x=&quot;1&quot; y=&quot;80&quot; width=&quot;478&quot; height=&quot;88&quot; rx=&quot;10&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;
+        &lt;text x=&quot;14&quot; y=&quot;104&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;16&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;ctx&lt;/text&gt;
+        &lt;rect x=&quot;12&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;66&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Session log&lt;/text&gt;&lt;path d=&quot;M66 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;12&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;66&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;sessions&lt;/text&gt;
+        &lt;rect x=&quot;128&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;182&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Model&lt;/text&gt;&lt;path d=&quot;M182 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;128&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;182&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;llm&lt;/text&gt;
+        &lt;rect x=&quot;244&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;298&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;System prompt&lt;/text&gt;&lt;path d=&quot;M298 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;244&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;298&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;systemPrompt&lt;/text&gt;
+        &lt;rect x=&quot;360&quot; y=&quot;1&quot; width=&quot;108&quot; height=&quot;40&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;414&quot; y=&quot;26&quot; text-anchor=&quot;middle&quot; font-size=&quot;13.5&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Tools&lt;/text&gt;&lt;path d=&quot;M414 41V118&quot; stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;
+        &lt;rect x=&quot;360&quot; y=&quot;120&quot; width=&quot;108&quot; height=&quot;36&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;414&quot; y=&quot;143&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;13&quot; fill=&quot;#0f5c79&quot;&gt;tools&lt;/text&gt;
+        &lt;text x=&quot;76&quot; y=&quot;66&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;provides&lt;/text&gt;
+        &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M280 156V232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;path d=&quot;M322 156L372 232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;path d=&quot;M424 156V232&quot; marker-end=&quot;url(#ctx-arrow)&quot;/&gt;&lt;/g&gt;
+        &lt;text x=&quot;272&quot; y=&quot;206&quot; text-anchor=&quot;end&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;uses&lt;/text&gt;
+        &lt;rect x=&quot;150&quot; y=&quot;234&quot; width=&quot;170&quot; height=&quot;42&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;235&quot; y=&quot;260&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;progress-updates&lt;/text&gt;
+        &lt;rect x=&quot;340&quot; y=&quot;234&quot; width=&quot;138&quot; height=&quot;42&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;409&quot; y=&quot;260&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Shell tool&lt;/text&gt;
+      &lt;/svg&gt;
+      &lt;figcaption&gt;The shell tool asks for “whatever provides &lt;code&gt;tools&lt;/code&gt;”, not a particular plugin. That&apos;s why you can swap one out.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+    &lt;p&gt;Cordis also tracks what each plugin registers through &lt;code&gt;ctx&lt;/code&gt;, so it can remove it later. Despite the name, this has nothing to do with the model&apos;s context window. The model never sees &lt;code&gt;ctx&lt;/code&gt;.&lt;/p&gt;
+
+    &lt;h3&gt;The plugin interface&lt;/h3&gt;
+    &lt;p&gt;Big or small, a plugin has the same few parts. Only &lt;code&gt;apply&lt;/code&gt; does any work, and Cordis waits to call it until everything in &lt;code&gt;inject&lt;/code&gt; is ready.&lt;/p&gt;
+    &lt;figure class=&quot;iface&quot;&gt;
+      &lt;svg viewBox=&quot;0 0 480 426&quot; role=&quot;img&quot; aria-labelledby=&quot;iface-title iface-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;14.5&quot; fill=&quot;none&quot;&gt;
+        &lt;title id=&quot;iface-title&quot;&gt;The plugin interface&lt;/title&gt;
+        &lt;desc id=&quot;iface-desc&quot;&gt;A plugin has a name, a list of services it needs, its settings, and an apply function. Settings come from the config file and services come from other plugins. Once they are ready, Cordis calls apply, which can add something to a service, listen for events, or provide a new service.&lt;/desc&gt;
+        &lt;defs&gt;&lt;marker id=&quot;iface-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+        &lt;rect x=&quot;84&quot; y=&quot;1&quot; width=&quot;140&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;154&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Config file&lt;/text&gt;
+        &lt;rect x=&quot;256&quot; y=&quot;1&quot; width=&quot;140&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;326&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Other plugins&lt;/text&gt;
+        &lt;text x=&quot;146&quot; y=&quot;62&quot; text-anchor=&quot;end&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;settings&lt;/text&gt;&lt;text x=&quot;334&quot; y=&quot;62&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;services&lt;/text&gt;
+        &lt;rect x=&quot;84&quot; y=&quot;78&quot; width=&quot;312&quot; height=&quot;172&quot; rx=&quot;10&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;
+        &lt;text x=&quot;106&quot; y=&quot;106&quot; font-weight=&quot;600&quot; font-size=&quot;16&quot; fill=&quot;#0f5c79&quot;&gt;A plugin&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;138&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;name&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;138&quot; fill=&quot;#16181d&quot;&gt;what it is called&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;168&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;inject&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;168&quot; fill=&quot;#16181d&quot;&gt;the services it needs&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;198&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;Config&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;198&quot; fill=&quot;#16181d&quot;&gt;the settings it accepts&lt;/text&gt;
+        &lt;text x=&quot;106&quot; y=&quot;228&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;14.5&quot; font-weight=&quot;500&quot; fill=&quot;#0f5c79&quot;&gt;apply(ctx)&lt;/text&gt;&lt;text x=&quot;212&quot; y=&quot;228&quot; fill=&quot;#16181d&quot;&gt;what it does&lt;/text&gt;
+        &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M154 37V76&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M326 37V76&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M240 250V282M75 282H405&quot;/&gt;&lt;path d=&quot;M75 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M240 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;path d=&quot;M405 282V310&quot; marker-end=&quot;url(#iface-arrow)&quot;/&gt;&lt;/g&gt;
+        &lt;text x=&quot;250&quot; y=&quot;271&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;can do any of these&lt;/text&gt;
+        &lt;rect x=&quot;1&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;75&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Add&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;a tool, or part&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;of the prompt&lt;/text&gt;&lt;text x=&quot;75&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.tools.register&lt;/text&gt;
+        &lt;rect x=&quot;166&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Listen&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;for a step or a&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;tool call&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.on&lt;/text&gt;
+        &lt;rect x=&quot;331&quot; y=&quot;312&quot; width=&quot;148&quot; height=&quot;112&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;405&quot; y=&quot;338&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Provide&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;361&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;a service others&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;378&quot; text-anchor=&quot;middle&quot; font-size=&quot;13&quot; fill=&quot;#636b78&quot;&gt;can use&lt;/text&gt;&lt;text x=&quot;405&quot; y=&quot;406&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12&quot; fill=&quot;#0f5c79&quot;&gt;ctx.agentLoop&lt;/text&gt;
+      &lt;/svg&gt;
+      &lt;figcaption&gt;Whatever a plugin adds this way is removed when it unloads. Larger plugins, like the agent loop, are written as a class, but they declare the same things.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;Example: add to the prompt&lt;/h3&gt;
+    &lt;p&gt;This is a whole plugin. It asks the model to keep you posted while it works.&lt;/p&gt;
+    &lt;dl class=&quot;anatomy&quot;&gt;
+      &lt;div&gt;&lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const name = &apos;progress-updates&apos;&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Needs&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const inject = [&apos;systemPrompt&apos;]&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Does&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export function apply(ctx) {
+  ctx.systemPrompt.section({
+    name: &apos;behavior:progress-updates&apos;,
+    order: …,
+    text: &quot;Send the user a 1–2…&quot;,
+  })
+}&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;figure class=&quot;effect&quot;&gt;
+      &lt;div class=&quot;effect-card&quot;&gt;
+        &lt;b&gt;System prompt&lt;/b&gt;
+        &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;who the agent is&lt;/small&gt;&lt;i style=&quot;width:92%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:70%&quot;&gt;&lt;/i&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-new&quot;&gt;&lt;small&gt;added by progress-updates&lt;/small&gt;Send the user a 1–2 sentence update before starting and at natural checkpoints so they can follow along. Say what you just found or finished, and what you&apos;re doing next.&lt;/p&gt;
+        &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;sections from other plugins&lt;/small&gt;&lt;i style=&quot;width:85%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:96%&quot;&gt;&lt;/i&gt;&lt;i style=&quot;width:60%&quot;&gt;&lt;/i&gt;&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;What the model reads. Unload the plugin and the blue part goes.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;Example: listen for events&lt;/h3&gt;
+    &lt;p&gt;This one needs no services. It watches tool calls go by and speaks up when the model repeats itself.&lt;/p&gt;
+    &lt;dl class=&quot;anatomy&quot;&gt;
+      &lt;div&gt;&lt;dt&gt;Name&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export const name = &apos;repeat-tool-reminder&apos;&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Settings&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;thresholds: [3, 5, 8]&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+      &lt;div&gt;&lt;dt&gt;Does&lt;/dt&gt;&lt;dd&gt;&lt;pre&gt;&lt;code&gt;export function apply(ctx, config) {
+  // count the call, maybe remind
+  ctx.on(&apos;tools/post-execute&apos;, …)
+  // new message from you: reset
+  ctx.on(&apos;agent/pre-step&apos;, …)
+}&lt;/code&gt;&lt;/pre&gt;&lt;/dd&gt;&lt;/div&gt;
+    &lt;/dl&gt;
+    &lt;figure class=&quot;effect&quot;&gt;
+      &lt;div class=&quot;effect-card&quot;&gt;
+        &lt;b&gt;Conversation&lt;/b&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 1&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 2&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-call&quot;&gt;&lt;code&gt;grep &quot;timeout&quot;&lt;/code&gt;&lt;small&gt;call 3&lt;/small&gt;&lt;/p&gt;
+        &lt;p class=&quot;effect-new&quot;&gt;&lt;small&gt;added by repeat-tool-reminder&lt;/small&gt;You are repeating the exact same tool call with identical arguments…&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;figcaption&gt;The loop and the search tool don&apos;t know the plugin exists. You can try it in the Stuck tab.&lt;/figcaption&gt;
+    &lt;/figure&gt;
+
+    &lt;h3&gt;How plugins depend on each other&lt;/h3&gt;
+    &lt;p&gt;If something a plugin needs goes away, Cordis unloads that plugin and starts it again when the service comes back.&lt;/p&gt;
+    &lt;div class=&quot;plugs&quot; id=&quot;plugs&quot;&gt;
+      &lt;p class=&quot;plugs-hint&quot; hidden&gt;Switch some off. Try the model connection first, then the shell tool.&lt;/p&gt;
+      &lt;p class=&quot;plugs-result&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;ul&gt;
+        &lt;li data-plugin=&quot;session&quot; data-provides=&quot;sessions&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Session log&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;sessions&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;llm&quot; data-provides=&quot;llm&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Model connection&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;llm&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;system-prompt&quot; data-provides=&quot;systemPrompt&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; System prompt&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;systemPrompt&lt;/code&gt;, needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;tools&quot; data-provides=&quot;tools&quot; data-needs=&quot;systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Tool registry&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;tools&lt;/code&gt;, needs &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;agent-loop&quot; data-provides=&quot;agentLoop&quot; data-needs=&quot;sessions llm tools systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Agent loop&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;provides &lt;code&gt;agentLoop&lt;/code&gt;, needs &lt;code&gt;sessions&lt;/code&gt;, &lt;code&gt;llm&lt;/code&gt;, &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;tool-bash&quot; data-provides=&quot;&quot; data-needs=&quot;tools systemPrompt&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Shell tool&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;needs &lt;code&gt;tools&lt;/code&gt;, &lt;code&gt;systemPrompt&lt;/code&gt;&lt;/small&gt;
+        &lt;/li&gt;
+        &lt;li data-plugin=&quot;repeat-tool-reminder&quot; data-provides=&quot;&quot; data-needs=&quot;&quot;&gt;
+          &lt;label&gt;&lt;input type=&quot;checkbox&quot; checked hidden&gt; Loop reminder&lt;/label&gt;
+          &lt;span class=&quot;plugs-state&quot;&gt;&lt;/span&gt;
+          &lt;small&gt;needs nothing here&lt;/small&gt;
+        &lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;p&gt;So you can change or replace any part from config, even the loop. The catch is that the code alone doesn&apos;t tell you what an agent does. You also need to know which plugins are loaded.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;one-turn&quot;&gt;Next: Turn&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts&quot;&gt;progress-updates&lt;/a&gt;, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;repeat-tool-reminder&lt;/a&gt;, and the Cordis &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-primer.md&quot;&gt;primer&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts&quot;&gt;source&lt;/a&gt;. Example code is shortened, and the switches leave out some smaller services these plugins also need.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-one-turn&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-one-turn&quot;&gt;
+  &lt;p class=&quot;turn-intro&quot;&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
+  &lt;p class=&quot;turn-intro&quot;&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
 
   &lt;div class=&quot;turn-body&quot; id=&quot;turn&quot;&gt;
     &lt;div class=&quot;turn-main&quot;&gt;
@@ -121,9 +300,14 @@
     &lt;/aside&gt;
   &lt;/div&gt;
 
-  &lt;section class=&quot;turn-after&quot; id=&quot;stuck&quot;&gt;
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;stuck&quot;&gt;Next: Stuck&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; from the project&apos;s tests, &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s code&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;. The model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, but the order and event names are unchanged.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-stuck&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-stuck&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
     &lt;h2&gt;When the model gets stuck&lt;/h2&gt;
-    &lt;p&gt;That turn went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
+    &lt;p&gt;The turn in the step-through went smoothly. Sometimes a model makes the same tool call over and over instead. DeepSeek Harness ships a small plugin for this, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;. It counts identical calls in a row and adds a message suggesting the model try something else. It never blocks a call, and the loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
   &lt;/section&gt;
 
   &lt;div class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
@@ -181,6 +365,383 @@
     &lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
   &lt;/section&gt;
 
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;compaction&quot;&gt;Next: Compaction&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;code&lt;/a&gt;, lightly trimmed here, and its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-compaction&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-compaction&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;What happens when the context fills up&lt;/h2&gt;
+    &lt;p&gt;A model can only read so much at once. Before that limit, the harness swaps the old conversation for a summary and carries on. This is compaction, and of course it&apos;s a plugin.&lt;/p&gt;
+
+    &lt;div class=&quot;fill&quot; id=&quot;fill&quot; hidden&gt;
+      &lt;div class=&quot;fill-buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;work&quot;&gt;Do more work&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;compact&quot;&gt;/compact&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-fill=&quot;reset&quot;&gt;Start again&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;fill-status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;p class=&quot;fill-label&quot;&gt;&lt;b&gt;What the model gets&lt;/b&gt; &lt;span data-size=&quot;model&quot;&gt;&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;fill-bar fill-model&quot;&gt;&lt;div class=&quot;fill-parts&quot;&gt;&lt;/div&gt;&lt;i class=&quot;fill-limit&quot;&gt;&lt;/i&gt;&lt;/div&gt;
+      &lt;p class=&quot;fill-label&quot;&gt;&lt;b&gt;What the session log holds&lt;/b&gt; &lt;span data-size=&quot;log&quot;&gt;&lt;/span&gt;&lt;/p&gt;
+      &lt;div class=&quot;fill-bar fill-log&quot;&gt;&lt;div class=&quot;fill-parts&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;ul class=&quot;fill-key&quot;&gt;
+        &lt;li class=&quot;is-fixed&quot;&gt;system prompt and tools&lt;/li&gt;
+        &lt;li class=&quot;is-history&quot;&gt;conversation&lt;/li&gt;
+        &lt;li class=&quot;is-checkpoint&quot;&gt;checkpoint&lt;/li&gt;
+        &lt;li class=&quot;is-limit&quot;&gt;when it compacts&lt;/li&gt;
+      &lt;/ul&gt;
+    &lt;/div&gt;
+    &lt;p&gt;Nothing is deleted. The log keeps every message, and compaction only changes which parts the model gets.&lt;/p&gt;
+
+    &lt;h3&gt;When it starts&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Before a step, when space runs low.&lt;/strong&gt; By default that&apos;s when a tenth of the window is left, or 32,768 tokens if that&apos;s more.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When the provider says the request is too long.&lt;/strong&gt; It compacts, then retries once.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When you switch to a model with a smaller window&lt;/strong&gt; and the conversation won&apos;t fit.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;When you type &lt;code&gt;/compact&lt;/code&gt;.&lt;/strong&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+
+    &lt;h3&gt;What replaces the conversation&lt;/h3&gt;
+    &lt;p&gt;One message, called a checkpoint. It has two parts:&lt;/p&gt;
+    &lt;div class=&quot;effect-card checkpoint&quot;&gt;
+      &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;stays as it was&lt;/small&gt;System prompt&lt;/p&gt;
+      &lt;div class=&quot;checkpoint-new&quot;&gt;
+        &lt;b&gt;Checkpoint&lt;/b&gt;
+        &lt;p&gt;&lt;small&gt;summary, written by the model&lt;/small&gt;What&apos;s done, what was decided, what&apos;s left to do.&lt;/p&gt;
+        &lt;p&gt;&lt;small&gt;newest messages, copied as text&lt;/small&gt;Up to 32,768 tokens, with the middle cut out of long tool results.&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;effect-other&quot;&gt;&lt;small&gt;stays as it was&lt;/small&gt;Anything the model hasn&apos;t answered yet&lt;/p&gt;
+    &lt;/div&gt;
+
+    &lt;h3&gt;How it asks for the summary&lt;/h3&gt;
+    &lt;p&gt;It sends the conversation as it stands, with this added at the end:&lt;/p&gt;
+    &lt;blockquote class=&quot;prompt&quot;&gt;&lt;p&gt;You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.&lt;/p&gt;&lt;p&gt;Include:&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Current progress and key decisions made&lt;/li&gt;&lt;li&gt;Important context, constraints, or user preferences&lt;/li&gt;&lt;li&gt;What remains to be done (clear next steps)&lt;/li&gt;&lt;li&gt;Any critical data, examples, or references needed to continue&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Be concise, structured, and focused on helping the next LLM seamlessly continue the work.&lt;/p&gt;&lt;/blockquote&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/summarizer.ts#L69-L87&quot;&gt;summarizer.ts, lines 69–87&lt;/a&gt;&lt;/p&gt;
+    &lt;p&gt;Putting it at the end is deliberate. The start of the request matches the last one, so the provider can reuse its cache and only the new part costs full price.&lt;/p&gt;
+
+    &lt;h3&gt;Can it look things up later?&lt;/h3&gt;
+    &lt;p&gt;Not by default. The full log is still there, but the checkpoint doesn&apos;t mention it and the standard setup has no tool for reading it.&lt;/p&gt;
+    &lt;p&gt;An experimental plugin called &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/session-search/README.md&quot;&gt;Session search&lt;/a&gt; adds that. It&apos;s off by default. Two of its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/experimental/tool-session-query/README.md&quot;&gt;five tools&lt;/a&gt; help here:&lt;/p&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;code&gt;session_event_search&lt;/code&gt; searches inside a session, including the current one.&lt;/li&gt;
+      &lt;li&gt;&lt;code&gt;session_event_read&lt;/code&gt; returns one full event.&lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p&gt;The cost is extra instructions and five tool descriptions in every request. The model also has to realize that something is missing before it goes looking.&lt;/p&gt;
+
+    &lt;h3&gt;What can go wrong&lt;/h3&gt;
+    &lt;ul&gt;
+      &lt;li&gt;&lt;strong&gt;Details get lost.&lt;/strong&gt; If the summary leaves something out, the model no longer knows it, even though it&apos;s still in the log.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;The summary fails.&lt;/strong&gt; The turn carries on without it. After three failures in a row, it stops trying automatically.&lt;/li&gt;
+      &lt;li&gt;&lt;strong&gt;The conversation is too long to summarize.&lt;/strong&gt; It first shortens long tool results, then leaves out the oldest messages.&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;built-ins&quot;&gt;Next: Built-ins&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the compaction plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/README.md&quot;&gt;README&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/compaction/compaction-basic/src/index.ts&quot;&gt;code&lt;/a&gt;. The demo uses its default trigger with a 1,000,000-token window. The sizes of the messages and the summary are made up.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-built-ins&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-built-ins&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;What ships with it&lt;/h2&gt;
+    
+    &lt;p&gt;The default config lists 109 plugins. The web app and other modes add more on top. Open a group to see what each one does.&lt;/p&gt;
+    &lt;div class=&quot;built-ins&quot;&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Core &lt;span&gt;8&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;agent-loop&lt;/dt&gt;&lt;dd&gt;Runs turns and steps&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent&lt;/dt&gt;&lt;dd&gt;Keeps track of running agents and defines the events they emit&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-default-model&lt;/dt&gt;&lt;dd&gt;Picks the model new agents start with&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;system-prompt&lt;/dt&gt;&lt;dd&gt;Assembles the system prompt from sections&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session&lt;/dt&gt;&lt;dd&gt;Holds the session log&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tools&lt;/dt&gt;&lt;dd&gt;Registers tools and runs tool calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-registry-native&lt;/dt&gt;&lt;dd&gt;Offers tools to the model as normal function calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-registry-ptc &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets the model call tools by writing a program instead&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Models &lt;span&gt;12&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;llm&lt;/dt&gt;&lt;dd&gt;The common way to call any model&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-deepseek&lt;/dt&gt;&lt;dd&gt;Connects to DeepSeek with an API key&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-deepseek-account&lt;/dt&gt;&lt;dd&gt;Connects to DeepSeek with your account&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-pi-ai&lt;/dt&gt;&lt;dd&gt;Connects to many other providers&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;llm-retry&lt;/dt&gt;&lt;dd&gt;Retries failed model requests&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;token-meter&lt;/dt&gt;&lt;dd&gt;Measures how full the context is&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model&lt;/dt&gt;&lt;dd&gt;Sets a second model for side jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-session-title&lt;/dt&gt;&lt;dd&gt;Model choice for naming sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-timeline-report&lt;/dt&gt;&lt;dd&gt;Model choice for timeline reports&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-translation&lt;/dt&gt;&lt;dd&gt;Model choice for translation&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;auxiliary-model-auto-review&lt;/dt&gt;&lt;dd&gt;Model choice for auto review&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-llm-api-extensions&lt;/dt&gt;&lt;dd&gt;Lets plugins add extra fields to DeepSeek requests&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Sign-in &lt;span&gt;4&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;authorization&lt;/dt&gt;&lt;dd&gt;Runs sign-in flows that need a person&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-account&lt;/dt&gt;&lt;dd&gt;Signs you in to DeepSeek through the browser&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;deepseek-auth&lt;/dt&gt;&lt;dd&gt;Chooses between your API key and your account&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;credentials&lt;/dt&gt;&lt;dd&gt;Stores keys on your machine&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Files and shell &lt;span&gt;13&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;tool-fs&lt;/dt&gt;&lt;dd&gt;Tools to read, write and edit files, and view images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-fs-search&lt;/dt&gt;&lt;dd&gt;Tools to find files and search inside them&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;fs-sandbox&lt;/dt&gt;&lt;dd&gt;Keeps file changes inside the workspace&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;fs-observation-policy &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Makes the model read a file before changing it&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-bash&lt;/dt&gt;&lt;dd&gt;The Bash tool, on Mac and Linux&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-pwsh&lt;/dt&gt;&lt;dd&gt;The PowerShell tool, on Windows&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;bash-sandbox&lt;/dt&gt;&lt;dd&gt;Runs Bash commands in the sandbox&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;pwsh-sandbox&lt;/dt&gt;&lt;dd&gt;Runs PowerShell commands in the sandbox&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;shell-env&lt;/dt&gt;&lt;dd&gt;Sets the environment variables shell commands get&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subprocess&lt;/dt&gt;&lt;dd&gt;Starts and manages processes&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;jobs&lt;/dt&gt;&lt;dd&gt;Keeps track of background jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-jobs&lt;/dt&gt;&lt;dd&gt;Tools to check on and stop background jobs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;ptc-runtime&lt;/dt&gt;&lt;dd&gt;Runs TypeScript programs&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Web and MCP &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;web&lt;/dt&gt;&lt;dd&gt;The common way to search and fetch&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-web&lt;/dt&gt;&lt;dd&gt;The web search and fetch tools&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-search-deepseek&lt;/dt&gt;&lt;dd&gt;Search through DeepSeek&apos;s Messages API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-deepseek-api&lt;/dt&gt;&lt;dd&gt;DeepSeek&apos;s own search and fetch APIs&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;web-fetch-http&lt;/dt&gt;&lt;dd&gt;Fetches pages directly&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;mcp-resources&lt;/dt&gt;&lt;dd&gt;Finds and reads resources from MCP servers&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Guardrails &lt;span&gt;7&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;sandbox&lt;/dt&gt;&lt;dd&gt;Confines processes, using what each operating system offers&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;sandbox-policy&lt;/dt&gt;&lt;dd&gt;Decides what each call may touch&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;approval&lt;/dt&gt;&lt;dd&gt;Asks for one-off approval&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;permission&lt;/dt&gt;&lt;dd&gt;Presets that combine sandbox and approval settings&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;timeout-policy&lt;/dt&gt;&lt;dd&gt;Sets a time limit on tool calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;repeat-tool-reminder&lt;/dt&gt;&lt;dd&gt;Points out repeated identical calls&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;remote-access&lt;/dt&gt;&lt;dd&gt;Limits what other people connected to your session can do&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Planning &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;tool-todo&lt;/dt&gt;&lt;dd&gt;The to-do list tool&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;plan-mode&lt;/dt&gt;&lt;dd&gt;Plan first, then get your review before acting&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;goal&lt;/dt&gt;&lt;dd&gt;Remembers one goal for a session&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;goal-round-driver&lt;/dt&gt;&lt;dd&gt;Keeps working on the goal while the agent is idle&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-goal&lt;/dt&gt;&lt;dd&gt;The /goal command&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-goal&lt;/dt&gt;&lt;dd&gt;Tools for the model to read and update the goal&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Subagents &lt;span&gt;8&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;subagent&lt;/dt&gt;&lt;dd&gt;The common way to hand work to another agent&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subagent-spawn-in-process&lt;/dt&gt;&lt;dd&gt;Starts a subagent with a fresh history&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;subagent-fork-in-process&lt;/dt&gt;&lt;dd&gt;Starts a subagent that inherits the history so far&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent&lt;/dt&gt;&lt;dd&gt;The tool for handing work to a subagent&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent-fork&lt;/dt&gt;&lt;dd&gt;The same tool, for forked subagents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-subagent-control&lt;/dt&gt;&lt;dd&gt;Tools to message, interrupt and wait for subagents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-team&lt;/dt&gt;&lt;dd&gt;A shared task board for a team of agents&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-agent-team&lt;/dt&gt;&lt;dd&gt;Tools for using the task board&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Saving context &lt;span&gt;6&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;compaction-basic&lt;/dt&gt;&lt;dd&gt;Summarizes older history as the context fills up&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-compact&lt;/dt&gt;&lt;dd&gt;The /compact command&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-result-pruner&lt;/dt&gt;&lt;dd&gt;Shortens oversized tool results&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;image-offload&lt;/dt&gt;&lt;dd&gt;Handles requests rejected for too many images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;spill-policy&lt;/dt&gt;&lt;dd&gt;Moves long tool results into files&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;spill-local&lt;/dt&gt;&lt;dd&gt;Saves those files on your machine&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Instructions and skills &lt;span&gt;9&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;agent-instructions&lt;/dt&gt;&lt;dd&gt;Loads AGENTS.md and CLAUDE.md&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;skill&lt;/dt&gt;&lt;dd&gt;Combines skills from every source&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;skill-filesystem&lt;/dt&gt;&lt;dd&gt;Finds skills on your machine&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-skill&lt;/dt&gt;&lt;dd&gt;Shows the model its skills and loads them&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;upstream-skills&lt;/dt&gt;&lt;dd&gt;Downloads skills that app vendors publish on GitHub&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;cli-account&lt;/dt&gt;&lt;dd&gt;Connects vendors&apos; command-line apps and their accounts&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;working-directory&lt;/dt&gt;&lt;dd&gt;Changes a session&apos;s folder&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;working-directory-context&lt;/dt&gt;&lt;dd&gt;Tells the model which folder it&apos;s in&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-environment&lt;/dt&gt;&lt;dd&gt;Tracks the other folders a session can use&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Talking to you &lt;span&gt;3&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;user-questions&lt;/dt&gt;&lt;dd&gt;Passes questions to you and answers back&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;commands&lt;/dt&gt;&lt;dd&gt;Registers slash commands&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;command-feedback&lt;/dt&gt;&lt;dd&gt;The /feedback command&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Saved sessions &lt;span&gt;13&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;session-persistence-jsonl&lt;/dt&gt;&lt;dd&gt;Saves each session log to disk&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-data-persisted&lt;/dt&gt;&lt;dd&gt;Opens, creates and forks saved sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-checkpoint-policy&lt;/dt&gt;&lt;dd&gt;Saves at key moments so a crash loses nothing important&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-projection&lt;/dt&gt;&lt;dd&gt;Works out current state, such as to-dos, from the log&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-projection-cache&lt;/dt&gt;&lt;dd&gt;Caches that state so sessions open faster&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-query-sqlite&lt;/dt&gt;&lt;dd&gt;Full-text search over past sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-search-sqlite&lt;/dt&gt;&lt;dd&gt;Search for matching text in past sessions&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-title&lt;/dt&gt;&lt;dd&gt;Stores session titles&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-title-llm&lt;/dt&gt;&lt;dd&gt;Asks a model to name the session&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;attachment-local&lt;/dt&gt;&lt;dd&gt;Stores attached images&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage&lt;/dt&gt;&lt;dd&gt;The common way to store other data&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage-json&lt;/dt&gt;&lt;dd&gt;Stores it as JSON files&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;storage-domain&lt;/dt&gt;&lt;dd&gt;Checks stored data and announces changes&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;Reporting &lt;span&gt;4&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;session-log-deepseek&lt;/dt&gt;&lt;dd&gt;Sends the session log along with requests to DeepSeek&apos;s official API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;plugin-package-inventory-deepseek&lt;/dt&gt;&lt;dd&gt;Sends the list of active plugins with those requests&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;session-telemetry-otel&lt;/dt&gt;&lt;dd&gt;Sends the session log when you submit feedback&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;otel&lt;/dt&gt;&lt;dd&gt;The shared connection that telemetry uses&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+      &lt;details&gt;
+        &lt;summary&gt;App plumbing &lt;span&gt;10&lt;/span&gt;&lt;/summary&gt;
+        &lt;dl&gt;
+          &lt;div&gt;&lt;dt&gt;plugin-manager&lt;/dt&gt;&lt;dd&gt;Installs and enables plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;tool-plugin-manager &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Lets an agent manage plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;config-editor&lt;/dt&gt;&lt;dd&gt;Saves and applies config changes&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;settings&lt;/dt&gt;&lt;dd&gt;Shows plugin settings as forms&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;hmr&lt;/dt&gt;&lt;dd&gt;Reloads plugins and config when files change&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;timer&lt;/dt&gt;&lt;dd&gt;Timers for other plugins&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert&lt;/dt&gt;&lt;dd&gt;Stores type information for the app&apos;s API&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert-loader&lt;/dt&gt;&lt;dd&gt;Loads that information from each plugin&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;typert-gateway&lt;/dt&gt;&lt;dd&gt;Carries calls between the UI and the harness&lt;/dd&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;dt&gt;agent-preset-registry &lt;small&gt;off by default&lt;/small&gt;&lt;/dt&gt;&lt;dd&gt;Sets up agents from presets&lt;/dd&gt;&lt;/div&gt;
+          
+        &lt;/dl&gt;
+      &lt;/details&gt;
+      
+    &lt;/div&gt;
+    &lt;p&gt;One to know about is &lt;code&gt;session-log-deepseek&lt;/code&gt;. It&apos;s on by default, and it sends your session log along with requests to DeepSeek&apos;s official API. Set &lt;code&gt;enabled: false&lt;/code&gt; on it to stop that.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;code&quot;&gt;Next: Code&lt;/button&gt;&lt;/p&gt;
+  &lt;p class=&quot;tab-sources&quot;&gt;Sources: the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt; and each plugin&apos;s README, with descriptions shortened by me.&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-code&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-code&quot;&gt;
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;Code worth reading&lt;/h2&gt;
+    &lt;p&gt;Three short pieces that explain a lot, then more places to look. I&apos;ve trimmed the code, so follow the links for the real thing.&lt;/p&gt;
+
+    &lt;h3&gt;The whole agent loop&lt;/h3&gt;
+    &lt;p&gt;Take away the error handling, and an agent is a &lt;code&gt;while&lt;/code&gt; loop. This is the Turn tab as code.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;async turn() {
+  append(&apos;turn/start&apos;)
+  while (true) {
+    // plugins can change or reject the step
+    const decision = await preStep()
+    if (decision.kind === &apos;reject&apos;) break
+
+    // nothing left to do
+    if (turnEnds &amp;amp;&amp;amp; !decision.messages.length) break
+
+    append(&apos;step/start&apos;)
+    // call the model, run any tools it asks for
+    turnEnds = await step(decision)
+    append(&apos;step/end&apos;)
+
+    // last chance for a plugin to add work
+    if (turnEnds) await serial(&apos;agent/turn-stopping&apos;)
+    if (turnEnds &amp;amp;&amp;amp; !inbox.nextStep.length) break
+  }
+  append(&apos;turn/end&apos;)
+}&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts#L320-L426&quot;&gt;agent.ts, lines 320–426&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;What the model gets to see&lt;/h3&gt;
+    &lt;p&gt;Each log event either becomes a message or it doesn&apos;t. This &lt;code&gt;switch&lt;/code&gt; decides.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;switch (event.type) {
+  case &apos;user/message&apos;:
+    return event.data
+  case &apos;system/message&apos;:
+  case &apos;developer/message&apos;:
+  case &apos;assistant/message&apos;:
+    if (!event.data.message.content.length) return null
+    return event.data.message
+  case &apos;tool/result&apos;:
+    return event.data.message
+  default:
+    return null  // the model never sees it
+}&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/surface.ts#L120-L152&quot;&gt;surface.ts, lines 120–152&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;A plugin wrapped around a tool&lt;/h3&gt;
+    &lt;p&gt;Everything before &lt;code&gt;next()&lt;/code&gt; happens before the tool runs, and everything after it happens once the tool is done. This is most of the plugin that stops slow tools.&lt;/p&gt;
+    &lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/execute&apos;, async (exec, next) =&amp;gt; {
+  const timeoutMs = exec.definition?.timeoutMs
+  if (timeoutMs === undefined) return next()
+
+  using d = deadline(exec.signal, timeoutMs, …)
+  exec.signal = d.signal
+  const result = await next()  // the tool runs here
+  if (timeoutOf(d.signal, …) !== undefined)
+    return toolTimeoutResult(timeoutMs)
+  return result
+})&lt;/code&gt;&lt;/pre&gt;
+    &lt;p class=&quot;code-link&quot;&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/timeout-policy/src/index.ts#L55-L81&quot;&gt;index.ts, lines 55–81&lt;/a&gt; · how &lt;code&gt;next()&lt;/code&gt; works: &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/events.ts#L290-L307&quot;&gt;events.ts, lines 290–307&lt;/a&gt;&lt;/p&gt;
+
+    &lt;h3&gt;More to explore&lt;/h3&gt;
+    &lt;ul class=&quot;explore&quot;&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/context/progress-updates/src/index.ts&quot;&gt;A tiny plugin&lt;/a&gt; &lt;span&gt;21 lines, comments included.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/session/session-checkpoint-policy/src/index.ts&quot;&gt;Saving before anything risky&lt;/a&gt; &lt;span&gt;Writes the log to disk before each model request and tool call. 83 lines.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/session/src/repair.ts#L53&quot;&gt;Recovering from a crash&lt;/a&gt; &lt;span&gt;Closes a half-finished turn, so no tool call is left without a result.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/tools/src/pipeline.ts#L314&quot;&gt;The life of a tool call&lt;/a&gt; &lt;span&gt;Look for the three &lt;code&gt;waterfall&lt;/code&gt; calls: before, around and after.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/vendor/cordis/src/fiber.ts#L697&quot;&gt;Why a plugin waits&lt;/a&gt; &lt;span&gt;How Cordis checks that everything a plugin needs is there.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cordis-tutorial/index.md&quot;&gt;Cordis tutorial&lt;/a&gt; &lt;span&gt;Build small plugins yourself, ending with a tool in the harness.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/cookbook/adding-a-tool.md&quot;&gt;Adding a tool&lt;/a&gt; &lt;span&gt;The project&apos;s own guide.&lt;/span&gt;&lt;/li&gt;
+      &lt;li&gt;&lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/.agents/notes/README.md&quot;&gt;Design notes&lt;/a&gt; &lt;span&gt;Why things were built this way, including ideas they rejected.&lt;/span&gt;&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/section&gt;
+
+  &lt;p class=&quot;tab-next&quot; hidden&gt;&lt;button type=&quot;button&quot; data-tab=&quot;quiz&quot;&gt;Next: Quiz&lt;/button&gt;&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tab-panel&quot; id=&quot;panel-quiz&quot; role=&quot;tabpanel&quot; aria-labelledby=&quot;tab-quiz&quot;&gt;
   &lt;section class=&quot;turn-after&quot;&gt;
     &lt;h2&gt;Check yourself&lt;/h2&gt;
     &lt;details&gt;
@@ -196,12 +757,13 @@
       &lt;p&gt;Never. Each search starts the count again, so it stays at 1. The plugin also goes quiet after the eighth identical call, however long the loop runs.&lt;/p&gt;
     &lt;/details&gt;
 
-    &lt;h2&gt;Sources&lt;/h2&gt;
-    &lt;p&gt;The events come from &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; in the project&apos;s test fixtures. The harness is real, but the model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, including the user message. The order and event names are unchanged.&lt;/p&gt;
-    &lt;p&gt;The explanation follows &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s source&lt;/a&gt;, the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md#turn-flow&quot;&gt;architecture guide&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;, all as of 29 December 2026. The project is in developer preview, so details will change.&lt;/p&gt;
-    &lt;p&gt;The loop plugin&apos;s rules and code come from its &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;source&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;, and its settings from the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The conversation was compacted an hour ago. Where are the old messages?&lt;/summary&gt;
+      &lt;p&gt;Still in the session log. The model gets the checkpoint in their place, so it only knows what the summary and the copied messages say. It can only look further back if the Session search plugin is on.&lt;/p&gt;
+    &lt;/details&gt;
   &lt;/section&gt;
-&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">A harness is the code around a model that makes it an agent: it builds the prompts, runs the tools and keeps the history. These are my notes on how DeepSeek Harness does it, as of 29 December 2026. It&apos;s a developer preview, so details will change.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
 
 &lt;p&gt;&lt;a href=&quot;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&quot;&gt;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&lt;/a&gt;&lt;/p&gt;
 
