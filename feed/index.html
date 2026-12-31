@@ -1,5 +1,216 @@
-<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T18:33:01+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
-</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
+<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom" ><generator uri="https://jekyllrb.com/" version="3.9.3">Jekyll</generator><link href="https://andrewm4894.com/feed.xml" rel="self" type="application/atom+xml" /><link href="https://andrewm4894.com/" rel="alternate" type="text/html" /><updated>2026-12-31T18:58:07+00:00</updated><id>https://andrewm4894.com/feed.xml</id><title type="html">Andrew Maguire</title><subtitle>Personal notes on machine learning, anomaly detection, data engineering, and side projects.
+</subtitle><author><name>Andrew Maguire</name></author><entry><title type="html">Nudging an agent out of a loop</title><link href="https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop/" rel="alternate" type="text/html" title="Nudging an agent out of a loop" /><published>2026-12-31T12:00:00+00:00</published><updated>2026-12-31T12:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/nudging-an-agent-out-of-a-loop/">&lt;p&gt;Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, &lt;code&gt;repeat-tool-reminder&lt;/code&gt;, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.&lt;/p&gt;
+
+
+&lt;p&gt;This follows on from &lt;a href=&quot;/2026/12/31/one-turn-through-deepseek-harness/&quot;&gt;One turn through DeepSeek Harness&lt;/a&gt;, which covers the loop itself.&lt;/p&gt;
+
+&lt;section class=&quot;nudge&quot; id=&quot;nudge&quot; hidden&gt;
+  &lt;h2&gt;You be the model&lt;/h2&gt;
+  &lt;p&gt;Make some tool calls. Try the first one three times.&lt;/p&gt;
+  &lt;div class=&quot;nudge-body&quot;&gt;
+    &lt;div class=&quot;nudge-controls&quot;&gt;
+      &lt;div class=&quot;nudge-buttons&quot;&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeout&quot;}&apos;&gt;grep &quot;timeout&quot;&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;grep&quot; data-args=&apos;{&quot;pattern&quot;:&quot;timeouts&quot;}&apos;&gt;grep &quot;timeouts&quot;&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;todo_write&quot; data-args=&apos;{&quot;todos&quot;:[&quot;Find the timeout&quot;]}&apos;&gt;todo_write&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-tool=&quot;job_output&quot; data-args=&apos;{&quot;job_id&quot;:&quot;job-1&quot;}&apos;&gt;job_output&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-user&gt;New user message&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;nudge-state&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+      &lt;p class=&quot;nudge-presets&quot;&gt;Or play a run:
+        &lt;button type=&quot;button&quot; data-play=&quot;stuck&quot;&gt;a stuck agent&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-play=&quot;todos&quot;&gt;a loop with to-do updates in between&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-play=&quot;near&quot;&gt;two calls taking turns&lt;/button&gt;
+      &lt;/p&gt;
+      &lt;button type=&quot;button&quot; class=&quot;nudge-clear&quot; data-clear&gt;Clear&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;nudge-log&quot; tabindex=&quot;0&quot; role=&quot;log&quot; aria-label=&quot;Conversation&quot;&gt;
+      &lt;p class=&quot;nudge-empty&quot;&gt;Your calls will appear here.&lt;/p&gt;
+      &lt;ol&gt;&lt;/ol&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/section&gt;
+
+&lt;h2&gt;The rules&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Same tool, same arguments.&lt;/strong&gt; That&apos;s what counts as a repeat. The order of the arguments doesn&apos;t matter, but any other difference does. A different call starts the count again.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Reminders come at 3, 5 and 8.&lt;/strong&gt; The first is general. The later ones name the tool, the count and the arguments.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Some tools don&apos;t count.&lt;/strong&gt; Updating a to-do list between two identical searches doesn&apos;t hide the loop, so &lt;code&gt;todo_write&lt;/code&gt; is ignored.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Some tools reset the count.&lt;/strong&gt; Reading a background job with &lt;code&gt;job_output&lt;/code&gt; means something may have changed, so searching again is reasonable. If that read fails, it counts like any other call.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;A new message from you resets it too.&lt;/strong&gt;&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Denied calls count.&lt;/strong&gt; A model that keeps asking for something it isn&apos;t allowed to do is also stuck.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;How it fits into the loop&lt;/h2&gt;
+&lt;p&gt;The plugin listens in two places. Before a step, at &lt;code&gt;agent/pre-step&lt;/code&gt;, it clears the count if you&apos;ve sent a message. After each tool call, at &lt;code&gt;tools/post-execute&lt;/code&gt;, it updates the count and may attach a reminder:&lt;/p&gt;
+
+&lt;pre&gt;&lt;code&gt;ctx.on(&apos;tools/post-execute&apos;, async (exec, result, next) =&amp;gt; {
+  const reminder = observe(exec, result)
+  const downstream = await next()
+  if (!reminder) return downstream
+  return {
+    ...downstream,
+    additionalContexts: prependContext(reminder, downstream.additionalContexts),
+  }
+})&lt;/code&gt;&lt;/pre&gt;
+
+&lt;p&gt;Calling &lt;code&gt;next()&lt;/code&gt; lets every other plugin have its say. The reminder is added alongside their answer, and the tool&apos;s own result stays as it was.&lt;/p&gt;
+&lt;p&gt;The loop then logs the reminder as a &lt;code&gt;user/message&lt;/code&gt;, labeled as coming from this plugin, and the model sees it on its next request. The count itself isn&apos;t logged. It lives in memory, so resuming a saved session starts again from zero.&lt;/p&gt;
+
+&lt;h2&gt;What it misses&lt;/h2&gt;
+&lt;ul&gt;
+  &lt;li&gt;&lt;strong&gt;Near-identical calls.&lt;/strong&gt; Alternate between two searches and the count never gets past 1.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Long loops.&lt;/strong&gt; After the eighth call it goes quiet, however long the loop runs.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Useful repeats.&lt;/strong&gt; Checking something that really is changing still gets a reminder, unless that tool is on the reset list.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;Does it help?&lt;/h2&gt;
+&lt;p&gt;The plugin&apos;s README explains what it does, but doesn&apos;t say how often a reminder gets a model unstuck. To find out, I&apos;d run the same tasks with the plugin on and off, using the same model, and compare how many get finished and how many repeated calls they make. I&apos;d also include tasks where repeating a call is the right thing to do.&lt;/p&gt;
+&lt;p&gt;It&apos;s a cheap thing to try before training a model to stop looping: a small plugin, and no text added to the conversation until the third identical call.&lt;/p&gt;
+
+&lt;h2&gt;Sources&lt;/h2&gt;
+&lt;p&gt;The rules and the code come from the plugin&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/src/index.ts&quot;&gt;source&lt;/a&gt; and &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;README&lt;/a&gt;, and the settings from the harness&apos;s &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/bundle/base/cordis.patch.yml&quot;&gt;default configuration&lt;/a&gt;, all as of 29 December 2026. The code is lightly trimmed. The demo is my own copy of the rules, with the plugin&apos;s exact reminder text.&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">Agents sometimes get stuck making the same tool call over and over. DeepSeek Harness ships a small plugin, repeat-tool-reminder, that notices and adds a message suggesting the model try something else. It never blocks a call, and the agent loop doesn&apos;t know it&apos;s there.</summary></entry><entry><title type="html">One turn through DeepSeek Harness</title><link href="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/" rel="alternate" type="text/html" title="One turn through DeepSeek Harness" /><published>2026-12-31T00:00:00+00:00</published><updated>2026-12-31T00:00:00+00:00</updated><id>https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness</id><content type="html" xml:base="https://andrewm4894.com/2026/12/31/one-turn-through-deepseek-harness/">&lt;p&gt;You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.&lt;/p&gt;
+
+&lt;p&gt;A &lt;strong&gt;step&lt;/strong&gt; is one model request plus the tools it calls. A &lt;strong&gt;turn&lt;/strong&gt; is all the steps needed to deal with your message. This one takes two.&lt;/p&gt;
+
+
+&lt;div class=&quot;turn&quot;&gt;
+  &lt;figure class=&quot;turn-map&quot;&gt;
+    &lt;svg viewBox=&quot;0 0 480 412&quot; role=&quot;img&quot; aria-labelledby=&quot;map-title map-desc&quot; font-family=&quot;IBM Plex Sans, sans-serif&quot; font-size=&quot;15&quot; fill=&quot;none&quot;&gt;
+      &lt;title id=&quot;map-title&quot;&gt;The parts of DeepSeek Harness a turn passes through&lt;/title&gt;
+      &lt;desc id=&quot;map-desc&quot;&gt;Your message goes to the agent loop. The loop calls the system prompt, model and tools services. It appends events to the session log and rebuilds the model&apos;s messages from it. All five parts are plugins.&lt;/desc&gt;
+      &lt;defs&gt;&lt;marker id=&quot;map-arrow&quot; viewBox=&quot;0 0 10 10&quot; refX=&quot;9&quot; refY=&quot;5&quot; markerWidth=&quot;7&quot; markerHeight=&quot;7&quot; orient=&quot;auto-start-reverse&quot;&gt;&lt;path d=&quot;M0 0L10 5L0 10z&quot; fill=&quot;#636b78&quot;/&gt;&lt;/marker&gt;&lt;/defs&gt;
+      &lt;rect x=&quot;1&quot; y=&quot;62&quot; width=&quot;478&quot; height=&quot;349&quot; rx=&quot;10&quot; fill=&quot;#f3f4f6&quot; stroke=&quot;#d8dce3&quot;/&gt;
+      &lt;text x=&quot;16&quot; y=&quot;87&quot; fill=&quot;#636b78&quot; font-size=&quot;14&quot;&gt;Every box in here is a plugin&lt;/text&gt;
+      &lt;rect x=&quot;165&quot; y=&quot;1&quot; width=&quot;150&quot; height=&quot;36&quot; rx=&quot;18&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;24&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Your message&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;104&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;130&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Agent loop&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;149&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.agentLoop&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;82&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;System prompt&lt;/text&gt;&lt;text x=&quot;82&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.systemPrompt&lt;/text&gt;
+      &lt;rect x=&quot;174&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Model&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.llm&lt;/text&gt;
+      &lt;rect x=&quot;332&quot; y=&quot;220&quot; width=&quot;132&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#fff&quot; stroke=&quot;#9aa2af&quot;/&gt;&lt;text x=&quot;398&quot; y=&quot;246&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#16181d&quot;&gt;Tools&lt;/text&gt;&lt;text x=&quot;398&quot; y=&quot;265&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.tools&lt;/text&gt;
+      &lt;rect x=&quot;16&quot; y=&quot;336&quot; width=&quot;448&quot; height=&quot;60&quot; rx=&quot;6&quot; fill=&quot;#e8f2f6&quot; stroke=&quot;#0f5c79&quot;/&gt;&lt;text x=&quot;240&quot; y=&quot;362&quot; text-anchor=&quot;middle&quot; font-weight=&quot;600&quot; fill=&quot;#0f5c79&quot;&gt;Session log&lt;/text&gt;&lt;text x=&quot;240&quot; y=&quot;381&quot; text-anchor=&quot;middle&quot; font-family=&quot;IBM Plex Mono, monospace&quot; font-size=&quot;12.5&quot; fill=&quot;#636b78&quot;&gt;ctx.sessions&lt;/text&gt;
+      &lt;g stroke=&quot;#636b78&quot; stroke-width=&quot;1.5&quot;&gt;&lt;path d=&quot;M240 37V102&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M82 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M240 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M398 166V218&quot; marker-start=&quot;url(#map-arrow)&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M161 164V334&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;path d=&quot;M319 336V166&quot; marker-end=&quot;url(#map-arrow)&quot;/&gt;&lt;/g&gt;
+      &lt;g fill=&quot;#636b78&quot; font-size=&quot;13&quot;&gt;&lt;text x=&quot;90&quot; y=&quot;197&quot;&gt;prompt&lt;/text&gt;&lt;text x=&quot;248&quot; y=&quot;197&quot;&gt;request&lt;/text&gt;&lt;text x=&quot;406&quot; y=&quot;197&quot;&gt;calls&lt;/text&gt;&lt;text x=&quot;169&quot; y=&quot;313&quot;&gt;appends events&lt;/text&gt;&lt;text x=&quot;327&quot; y=&quot;313&quot;&gt;rebuilds messages&lt;/text&gt;&lt;/g&gt;
+    &lt;/svg&gt;
+    &lt;figcaption&gt;The loop never talks to the model from memory. It writes to the log, then rebuilds the messages from it. Other plugins, such as context compaction, step in at the loop&apos;s events without changing these boxes.&lt;/figcaption&gt;
+  &lt;/figure&gt;
+
+  &lt;div class=&quot;turn-body&quot; id=&quot;turn&quot;&gt;
+    &lt;div class=&quot;turn-main&quot;&gt;
+      &lt;div class=&quot;turn-controls&quot; hidden&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;-1&quot;&gt;Back&lt;/button&gt;
+        &lt;button type=&quot;button&quot; data-go=&quot;1&quot;&gt;Next&lt;/button&gt;
+        &lt;span class=&quot;turn-count&quot; aria-live=&quot;polite&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;0&quot; data-to=&quot;0&quot;&gt;
+        &lt;h2&gt;Your message goes in the inbox&lt;/h2&gt;
+        &lt;p&gt;Your message is queued, and the queueing is itself logged. No turn exists yet. If the agent were busy, the message would wait here.&lt;/p&gt;
+        &lt;p&gt;Queued work wakes the driver, the code that runs the loop.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;1&quot; data-to=&quot;2&quot;&gt;
+        &lt;h2&gt;A turn opens and claims it&lt;/h2&gt;
+        &lt;p&gt;The driver opens turn 1, then takes your message out of the inbox. The second event is that removal.&lt;/p&gt;
+        &lt;p&gt;The turn opens first, so even a message that gets rejected leaves a record of a turn that started and ended.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;3&quot; data-to=&quot;3&quot;&gt;
+        &lt;h2&gt;Plugins get a say before the step starts&lt;/h2&gt;
+        &lt;p&gt;The driver fixes which tools this step can use, assembles the system prompt, and proposes the step. Plugins can accept it, rewrite the messages, or reject it. Here it&apos;s accepted, so step 1 starts.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/pre-step&lt;/code&gt;. Context compaction uses this to shrink a long history before the model sees it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;4&quot; data-to=&quot;9&quot;&gt;
+        &lt;h2&gt;Everything the model will see is logged&lt;/h2&gt;
+        &lt;p&gt;The system prompt, your message, and a note giving the working directory are written to the log. These are the first events marked as part of the model&apos;s view.&lt;/p&gt;
+        &lt;p&gt;The request header records the model, its settings and the available tools. The rule in the docs is “model-visible means logged”: you can reconstruct any request from the log.&lt;/p&gt;
+        &lt;p&gt;The session title comes from a separate plugin. It shares the log, but the model never sees it.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request&lt;/code&gt;, to adjust request settings such as the output limit.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;10&quot; data-to=&quot;10&quot;&gt;
+        &lt;h2&gt;The model asks for a tool&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log, freezes them, and sends the request. Three messages go in.&lt;/p&gt;
+        &lt;p&gt;The reply streams to the UI live, but those live updates aren&apos;t logged one by one. Once the reply settles, it&apos;s logged as a single event, with the timed stream inside it. This reply contains no text, only a request to run &lt;code&gt;cat note.txt&lt;/code&gt;.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/request-finish&lt;/code&gt;, to keep the reply or retry the request within the same step.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;11&quot; data-to=&quot;12&quot;&gt;
+        &lt;h2&gt;The tool runs&lt;/h2&gt;
+        &lt;p&gt;The call is logged before the command runs, and the result after. If the step fails in between, the loop records a result for the unfinished call, so the model isn&apos;t left with a question and no answer.&lt;/p&gt;
+        &lt;p&gt;Only the result joins the model&apos;s view. The call is already there, inside the model&apos;s reply.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;tools/pre-execute&lt;/code&gt; to allow, deny or ask you, &lt;code&gt;tools/execute&lt;/code&gt; to wrap the call with something like a timeout, and &lt;code&gt;tools/post-execute&lt;/code&gt; to change the result or add a message after it.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;13&quot; data-to=&quot;14&quot;&gt;
+        &lt;h2&gt;The loop goes round again&lt;/h2&gt;
+        &lt;p&gt;Step 1 ends. The model hasn&apos;t seen the tool result yet, so the turn owes it another request. Plugins get their say again, and step 2 starts.&lt;/p&gt;
+        &lt;p&gt;There&apos;s no new message from you this time. The prompt, model and tools haven&apos;t changed, so they aren&apos;t logged again either.&lt;/p&gt;
+        &lt;p&gt;This is also where a message you sent mid-turn could join, if you sent it to steer the current work.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;15&quot; data-to=&quot;16&quot;&gt;
+        &lt;h2&gt;The model answers&lt;/h2&gt;
+        &lt;p&gt;The driver derives the messages from the log again. Now five go in: the original three, the model&apos;s own tool request, and the result.&lt;/p&gt;
+        &lt;p&gt;This reply asks for no tools, so nothing more is owed.&lt;/p&gt;
+      &lt;/section&gt;
+
+      &lt;section class=&quot;stop&quot; data-from=&quot;17&quot; data-to=&quot;17&quot;&gt;
+        &lt;h2&gt;The turn closes&lt;/h2&gt;
+        &lt;p&gt;Plugins get one last chance to add input and keep the turn going. Nobody does, so the turn ends with the reason &lt;code&gt;completed&lt;/code&gt;. The agent goes idle and checks its inbox.&lt;/p&gt;
+        &lt;p class=&quot;hook&quot;&gt;&lt;b&gt;Plugins can hook in at&lt;/b&gt; &lt;code&gt;agent/turn-stopping&lt;/code&gt;.&lt;/p&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;aside class=&quot;turn-log&quot; aria-label=&quot;Session log&quot;&gt;
+      &lt;div class=&quot;turn-log-head&quot;&gt;
+        &lt;h2&gt;Session log&lt;/h2&gt;
+        &lt;label hidden&gt;&lt;input type=&quot;checkbox&quot; id=&quot;model-view&quot;&gt; Only what the model sees&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;ol start=&quot;0&quot;&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;+ “Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/start&lt;/code&gt; &lt;span&gt;turn 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;agent/inbox/spliced&lt;/code&gt; &lt;span&gt;− 1 message&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;system/message&lt;/code&gt; &lt;span&gt;“You are a helpful software engineer…”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;“Use the shell to read the note.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;user/message&lt;/code&gt; &lt;span&gt;Working directory, from the harness&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/header&lt;/code&gt; &lt;span&gt;model, settings, two tools&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;request/context&lt;/code&gt; &lt;span&gt;1,000,000-token window&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;session/title&lt;/code&gt; &lt;span&gt;from a title plugin&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;tool call: bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;tool/call&lt;/code&gt; &lt;span&gt;bash, cat note.txt&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;tool/result&lt;/code&gt; &lt;span&gt;“Reef survey / Area: south”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 1&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/start&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li data-model&gt;&lt;code&gt;assistant/message&lt;/code&gt; &lt;span&gt;“The survey notes are ready.”&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;step/end&lt;/code&gt; &lt;span&gt;step 2&lt;/span&gt;&lt;/li&gt;
+        &lt;li&gt;&lt;code&gt;turn/end&lt;/code&gt; &lt;span&gt;completed&lt;/span&gt;&lt;/li&gt;
+      &lt;/ol&gt;
+      &lt;p class=&quot;turn-key&quot;&gt;Blue events are in the model&apos;s view.&lt;/p&gt;
+    &lt;/aside&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;turn-after&quot;&gt;
+    &lt;h2&gt;Check yourself&lt;/h2&gt;
+    &lt;details&gt;
+      &lt;summary&gt;A plugin rejects your message at &lt;code&gt;agent/pre-step&lt;/code&gt;. What&apos;s in the log?&lt;/summary&gt;
+      &lt;p&gt;The turn starts and ends with the reason &lt;code&gt;blocked&lt;/code&gt;. There is no step, and your message never becomes a &lt;code&gt;user/message&lt;/code&gt;, so the model won&apos;t see it later.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The process is killed while the model is still streaming. What survives?&lt;/summary&gt;
+      &lt;p&gt;Everything already saved to the log, but none of the partial reply. It&apos;s only logged once it settles. Pressing cancel is different: the loop gets to log whatever text had arrived, marked as interrupted.&lt;/p&gt;
+    &lt;/details&gt;
+    &lt;details&gt;
+      &lt;summary&gt;The model keeps making the same tool call. How could a plugin nudge it without changing the loop?&lt;/summary&gt;
+      &lt;p&gt;Count the calls at &lt;code&gt;tools/post-execute&lt;/code&gt; and attach a message when the count gets too high. The loop puts it in the inbox, and it joins the next step as a logged message. The built-in &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/guard/repeat-tool-reminder/README.md&quot;&gt;repeat-tool-reminder&lt;/a&gt; plugin does this, and I look at it in &lt;a href=&quot;/2026/12/31/nudging-an-agent-out-of-a-loop/&quot;&gt;Nudging an agent out of a loop&lt;/a&gt;.&lt;/p&gt;
+    &lt;/details&gt;
+
+    &lt;h2&gt;Sources&lt;/h2&gt;
+    &lt;p&gt;The events come from &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/apps/cli/tests/session-upgrades/catalog/0.4.0-rc.1-minimal-sdk/home/sessions/--private-tmp-dsh-upgrade-ra94lH-project--/session-c120ad2a4f2345afb5c64bb99f573e24/session.v4.jsonl&quot;&gt;a session log&lt;/a&gt; in the project&apos;s test fixtures. The harness is real, but the model&apos;s replies are scripted for the test. I&apos;ve shortened the contents, including the user message. The order and event names are unchanged.&lt;/p&gt;
+    &lt;p&gt;The explanation follows &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/core/agent-loop/src/agent.ts&quot;&gt;the loop&apos;s source&lt;/a&gt;, the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/architecture.md#turn-flow&quot;&gt;architecture guide&lt;/a&gt; and the &lt;a href=&quot;https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/docs/agent-lifecycle.md&quot;&gt;lifecycle diagram&lt;/a&gt;, all as of 29 December 2026. The project is in developer preview, so details will change.&lt;/p&gt;
+  &lt;/section&gt;
+&lt;/div&gt;</content><author><name>Andrew Maguire</name></author><category term="learning" /><category term="llm" /><category term="llm" /><category term="agents" /><summary type="html">You ask an agent to read a note. It runs one shell command and answers. DeepSeek Harness writes 18 events to its session log along the way, and before each model request it rebuilds the conversation from that log.</summary></entry><entry><title type="html">Bob Ross word cloud</title><link href="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/" rel="alternate" type="text/html" title="Bob Ross word cloud" /><published>2025-09-04T00:00:00+00:00</published><updated>2025-09-04T00:00:00+00:00</updated><id>https://andrewm4894.com/2025/09/04/bob-ross-word-cloud</id><content type="html" xml:base="https://andrewm4894.com/2025/09/04/bob-ross-word-cloud/">&lt;p&gt;Here is a colab to generate a Bob Ross word cloud.&lt;/p&gt;
 
 &lt;p&gt;&lt;a href=&quot;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&quot;&gt;https://colab.research.google.com/drive/1lLpUyA6LdKLLXiptEDFLoIWEpek8xu5J?usp=sharing&lt;/a&gt;&lt;/p&gt;
 
@@ -110,270 +321,4 @@
   &lt;li&gt;
     &lt;p&gt;One of my hot takes over last few years was that SQL is the new excel, but maybe Malloy could also be the new excel.&lt;/p&gt;
   &lt;/li&gt;
-&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry><entry><title type="html">Painless Anomaly Detection with Apache Airflow</title><link href="https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow/" rel="alternate" type="text/html" title="Painless Anomaly Detection with Apache Airflow" /><published>2023-05-18T00:00:00+00:00</published><updated>2023-05-18T00:00:00+00:00</updated><id>https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow</id><content type="html" xml:base="https://andrewm4894.com/2023/05/18/painless-anomaly-detection-with-apache-airflow/">&lt;p&gt;Data observability &lt;em&gt;is&lt;/em&gt; so hot right now…but do you know what’s also hot? Using some tried and tested ingredients like &lt;a href=&quot;https://airflow.apache.org/&quot;&gt;Apache Airflow&lt;/a&gt; and &lt;a href=&quot;https://pyod.readthedocs.io/en/latest/&quot;&gt;PyOD&lt;/a&gt; to perform painless anomaly detection on your key business metrics.&lt;/p&gt;
-
-&lt;p&gt;You don’t need to run off and buy an (expensive!) subscription for the latest hot data observability Sass offering (there is lots and some of them are great in my experience, &lt;a href=&quot;https://www.metaplane.dev/&quot;&gt;Metaplane&lt;/a&gt; does a lot really well here in my opinion but i am of course not familiar with all of tools - &lt;a href=&quot;https://mattturck.com/mad2023/&quot;&gt;obligatory crazy landscape picture&lt;/a&gt;).&lt;/p&gt;
-
-&lt;p&gt;If instead, you want to keep things simple to begin with, you probably already have most of the main ingredients you need for a pretty decent anomaly detection stack on whatever metrics you want - using our old friend Airflow and &lt;a href=&quot;https://pypi.org/project/airflow-provider-anomaly-detection/&quot;&gt;this&lt;/a&gt; new anomaly detection provider package I built because I just love anomaly detection that much.&lt;/p&gt;
-
-&lt;p&gt;(I really do - metrics are everywhere so we need decent anomaly detection to avoid overload, anomaly detection is a great mix of art and science as can be quite subjective, and decent anomaly detection should some-day kill all dashboards!!!)&lt;/p&gt;
-
-&lt;h2 id=&quot;id-anomaly-detection-airflow-provider&quot;&gt;Anomaly detection Airflow provider&lt;/h2&gt;
-
-&lt;p&gt;So here is the &lt;strong&gt;TL;DR;&lt;/strong&gt; (if curious for more detail check out the project &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection&quot;&gt;README&lt;/a&gt; on GitHub).&lt;/p&gt;
-
-&lt;p&gt;An Airflow Provider for Anomaly Detection:&lt;/p&gt;
-
-&lt;ol&gt;
-  &lt;li&gt;
-    &lt;p&gt;You define “metrics batches” in some sql (for example, &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/blob/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag/sql/metrics/metrics_hourly.sql&quot;&gt;here&lt;/a&gt; is the “metrics_hourly” batch in the example dag).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Some yaml configuration fun (you can just use the defaults) for params of config you might want to change (for example, &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/blob/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag/config/metrics_hourly.yaml&quot;&gt;here&lt;/a&gt; is the config for the “metrics_hourly” batch).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;You get some alerts via email (which you can just use for Slack etc too) when metrics look anomalous.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ol&gt;
-
-&lt;h2 id=&quot;id-how-it-works&quot;&gt;How it works&lt;/h2&gt;
-
-&lt;p&gt;Really all this provider and example dag are doing is creating a set of 4 dags within airflow, one set for each “metric batch” you define (different “metric batches” can be for different frequency or subject areas - you can use them however you want as each metric batch is basically just templated jinja sql files and a corresponding yaml config file):&lt;/p&gt;
-
-&lt;ol&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;strong&gt;Ingestion&lt;/strong&gt;: Ingest each metric batch by running the sql and just appending the results (the metrics) to some table you can pointed it at.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;strong&gt;Training&lt;/strong&gt;: Train an anomaly detection model, one per metric within each metric batch, and save the trained model to a Google Cloud Storage (GCS) bucket.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;strong&gt;Scoring&lt;/strong&gt;: Use the model trained in step 2 to score recent data and save scored metrics to another table you have pointed it at.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;strong&gt;Alerting&lt;/strong&gt;: A dag that looks over recent scored metrics and just alerts based on traditional enough rolling thresholds on those scored metrics.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ol&gt;
-
-&lt;h2 id=&quot;id-pros-vs-cons&quot;&gt;Pros vs. Cons&lt;/h2&gt;
-
-&lt;p&gt;Here are some pro’s and con’s to help you decide if using and getting involved in this project makes sense to you.&lt;/p&gt;
-
-&lt;p&gt;&lt;strong&gt;Pros&lt;/strong&gt;:&lt;/p&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;You bring your SQL to define your metrics and let this provider do the rest.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Nice and simple alerts.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;A lot of us are already using Airflow for ETL type stuff so we are quite comfortable with it.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;This just packages up the problem into a few Airflow dags and so makes it all a bit easier to reason about and understand (as well as customize if you like).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;A lot of us also have business metrics in cloud data stores like Google BigQuery, AWS Redshift, and Snowflake etc so we don’t actually need to involve a new database layer in any of this - just let Airflow do the orchestration and work for ingestion, training and scoring.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;p&gt;&lt;strong&gt;Cons&lt;/strong&gt;:&lt;/p&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;Better suited for metric batches of stuff that does not need to be near real time - eg. hourly or daily business metrics are very well suited (it’s what I built this for).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Still a fairly immature project so more a case of try it yourself and see how it goes (I’d love some help :) ).&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Some limits to the size and complexity of models that make sense - from my experience decent enough anomaly detection is totally possible with reasonable traditional ML models and sensible feature engineering.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;Don’t really have the ability to build a workflow into the anomaly alerts just yet - you get an email when something looks strange and that’s that - we don’t have any incident management type workflows as part of this since that would be another fairly complex moving part we are avoiding for now.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;id-get-involved&quot;&gt;Get involved!&lt;/h2&gt;
-
-&lt;p&gt;This project is very very easy to get involved in and I hope could end up being quite useful for the wider Airflow community - it’s crazy that we don’t really have easy ways to just get some decent anomaly detection on all our business metrics within the same context of the ETL’s and dags we create all the time in Airflow.&lt;/p&gt;
-
-&lt;p&gt;The basic core idea is, le’ts just use Airflow for a bit more than ETL’s - one way to frame the anomaly detection use case is just some ETL’s and a few small python tasks so Airflow is a perfect tool for this.&lt;/p&gt;
-
-&lt;p&gt;Feel free to make issues and PR’s in the Github repo: &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection&quot;&gt;https://github.com/andrewm4894/airflow-provider-anomaly-detection&lt;/a&gt;&lt;/p&gt;
-
-&lt;h2 id=&quot;id-useful-links&quot;&gt;Useful links&lt;/h2&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;
-    &lt;p&gt;Project &lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main#readme&quot;&gt;README&lt;/a&gt;&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection#example-alert&quot;&gt;Example alert&lt;/a&gt; - An example of what an alert looks like.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main/anomaly-gallery&quot;&gt;Anomaly gallery&lt;/a&gt; - Some real world example i have been adding while dogfooding.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection/tree/main/airflow_anomaly_detection/example_dags/anomaly-detection-dag&quot;&gt;Example dag&lt;/a&gt; - The example dag that ships with the provider. Best place to start and look around if just want to see what’s going on and already familiar with Airflow etc.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/airflow-provider-anomaly-detection#getting-started&quot;&gt;Getting started&lt;/a&gt; - How to play around and try it out yourself.&lt;/p&gt;
-  &lt;/li&gt;
-&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="airflow" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="airflow" /><category term="anomaly-detection" /><category term="machine-learning" /><category term="python" /><summary type="html">Data observability is so hot right now…but do you know what’s also hot? Using some tried and tested ingredients like Apache Airflow and PyOD to perform painless anomaly detection on your key business metrics.</summary></entry><entry><title type="html">Stripe Webhook + GCP Functions Framework (Python)</title><link href="https://andrewm4894.com/2022/12/22/stripe-webhook-gcp-functions-framework-python/" rel="alternate" type="text/html" title="Stripe Webhook + GCP Functions Framework (Python)" /><published>2022-12-22T00:00:00+00:00</published><updated>2022-12-22T00:00:00+00:00</updated><id>https://andrewm4894.com/2022/12/22/stripe-webhook-gcp-functions-framework-python</id><content type="html" xml:base="https://andrewm4894.com/2022/12/22/stripe-webhook-gcp-functions-framework-python/">&lt;p&gt;This took a couple of days of messing around so decided to make a post out of it.&lt;/p&gt;
-
-&lt;p&gt;&lt;a href=&quot;https://github.com/andrewm4894/stripe-webhook-gcp-function&quot;&gt;Here&lt;/a&gt; is a minimal enough example repo using &lt;a href=&quot;https://www.terraform.io/&quot;&gt;Terraform&lt;/a&gt; and &lt;a href=&quot;https://cloud.google.com/functions/docs/functions-framework&quot;&gt;GCP Functions Framework&lt;/a&gt; to build a GCP Python function that will receive a &lt;a href=&quot;https://stripe.com/docs/webhooks&quot;&gt;Stripe webhook&lt;/a&gt; event, perform &lt;a href=&quot;https://stripe.com/docs/webhooks/signatures&quot;&gt;signature verification&lt;/a&gt;, and then just &lt;a href=&quot;https://github.com/andrewm4894/stripe-webhook-gcp-function/blob/main/python-functions/stripe_webhook/main.py#L34&quot;&gt;print the event&lt;/a&gt;. You can adapt and build whatever logic you want then on top of this.&lt;/p&gt;
-
-&lt;p&gt;&lt;strong&gt;TL DR;&lt;/strong&gt; if you are looking at the stripe docs and cant figure out why you can run your python function locally but the signature verification fails once deployed to GCP functions (with this generic error message &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;error.SignatureVerificationError( stripe.error.SignatureVerificationError: No signatures found matching the expected signature for payload&lt;/code&gt;) it could be that you need to replace &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;payload = request.data&lt;/code&gt; with &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;payload = request.data.decode(&apos;utf-8&apos;)&lt;/code&gt;. This i found out after a day or two thanks to &lt;a href=&quot;https://stackoverflow.com/a/71756270/1919374&quot;&gt;this SO comment&lt;/a&gt;.&lt;/p&gt;
-
-&lt;p&gt;Most of what might be useful is in the &lt;a href=&quot;https://github.com/andrewm4894/stripe-webhook-gcp-function#readme&quot;&gt;repo readme&lt;/a&gt;, but below i’ll quickly walk through the structure and moving parts.&lt;/p&gt;
-
-&lt;h2 id=&quot;id-repo-structure&quot;&gt;Repo structure&lt;/h2&gt;
-
-&lt;p&gt;Here are the main folders and files involved. Greyed out files are those that might have sensitive info and so are part of the &lt;a href=&quot;https://github.com/andrewm4894/stripe-webhook-gcp-function/blob/main/.gitignore&quot;&gt;`.gitignore`&lt;/a&gt; and so not to be committed to source control. I’ll quickly walkthrough each folder and important files below.&lt;/p&gt;
-
-&lt;p&gt;&lt;img src=&quot;/assets/images/2022-12-22-stripe-webhook-gcp-functions-framework-python/dir-1.png&quot; alt=&quot;&quot; /&gt;&lt;/p&gt;
-
-&lt;ul&gt;
-  &lt;li&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/python-functions&lt;/code&gt; - The python code for the function lives in here.
-    &lt;ul&gt;
-      &lt;li&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/stripe_webhook&lt;/code&gt; - A folder just for the “stripe_webhook” function.
-        &lt;ul&gt;
-          &lt;li&gt;
-            &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;main.py&lt;/code&gt; - Python source code for the function.&lt;/p&gt;
-          &lt;/li&gt;
-          &lt;li&gt;
-            &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;requirements.txt&lt;/code&gt; - Python libraries the function needs to run.&lt;/p&gt;
-          &lt;/li&gt;
-        &lt;/ul&gt;
-      &lt;/li&gt;
-      &lt;li&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/zipped&lt;/code&gt; - A local folder of zipped up versions of the python function folders - this zip is what will be loaded to a GCS bucket as the source for the cloud function. This is ignored from source control and not needed.&lt;/li&gt;
-    &lt;/ul&gt;
-  &lt;/li&gt;
-  &lt;li&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/terraform&lt;/code&gt; - All terraform related code and configuration files live in here to provision the cloud function and related cloud resources.
-    &lt;ul&gt;
-      &lt;li&gt;
-        &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;conf.tf&lt;/code&gt; - A file defining some confidential vars you want available to terraform but not in source control. See conf.example.tf for dummy example and instructions.&lt;/p&gt;
-      &lt;/li&gt;
-      &lt;li&gt;
-        &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;gcp-cloud-functions.tf&lt;/code&gt; - Terraform code to provision, configure and deploy all related cloud resources used by the function.&lt;/p&gt;
-      &lt;/li&gt;
-      &lt;li&gt;
-        &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;gcp-secret-manager.tf&lt;/code&gt; - Terraform code to define a GCP secret used by the cloud function. The Stripe secret will live in GCP secret manager.&lt;/p&gt;
-      &lt;/li&gt;
-      &lt;li&gt;
-        &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;terraform.tf&lt;/code&gt; - Some standard boilerplate used as part of Terraform set up and when initializing with `terraform init`&lt;/p&gt;
-      &lt;/li&gt;
-      &lt;li&gt;
-        &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;variables.tf&lt;/code&gt; - Some non-sensitive variables we want to use in defining our terraform resources.&lt;/p&gt;
-      &lt;/li&gt;
-    &lt;/ul&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;/venv&lt;/code&gt; - Our local python development virtual environment used for testing and debugging the function locally using the functions framework cli.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.env&lt;/code&gt; - A env file that will be picked up when running the function locally so that the &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;stripe_endpoint_secret&lt;/code&gt; environment variable will be available locally (coming from &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.env&lt;/code&gt; file) and when running in GCP cloud (from GCP secrets manager). Also make sure if not under source control, see &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.example.env&lt;/code&gt; for a dummy example.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;
-    &lt;p&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.gitignore&lt;/code&gt; - Things we want to make sure we don’t add to source control.&lt;/p&gt;
-  &lt;/li&gt;
-  &lt;li&gt;&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;requirements.txt&lt;/code&gt; - Python libraries we want to install into our `venv` for local execution and debugging of the function.&lt;/li&gt;
-&lt;/ul&gt;
-
-&lt;h2 id=&quot;id-run-function-locally&quot;&gt;Run function locally&lt;/h2&gt;
-
-&lt;p&gt;To run the function locally we can use the &lt;a href=&quot;https://github.com/GoogleCloudPlatform/functions-framework-python#quickstart-http-function-hello-world&quot;&gt;functions framework cli&lt;/a&gt; like below:&lt;/p&gt;
-
-&lt;div class=&quot;language-bash highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;c&quot;&gt;# run function locally in debug mode on port 8081&lt;/span&gt;
-functions-framework &lt;span class=&quot;nt&quot;&gt;--source&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;./python-functions/stripe_webhook/main.py &lt;span class=&quot;se&quot;&gt;\&lt;/span&gt;
-  &lt;span class=&quot;nt&quot;&gt;--target&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;stripe_webhook &lt;span class=&quot;se&quot;&gt;\&lt;/span&gt;
-  &lt;span class=&quot;nt&quot;&gt;--debug&lt;/span&gt; &lt;span class=&quot;se&quot;&gt;\&lt;/span&gt;
-  &lt;span class=&quot;nt&quot;&gt;--port&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;8081
-&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;p&gt;This should return something like below to show the function running locally on port 8081 (you can use whatever port you want).&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;venv&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;PS&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;functions-framework&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--source&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=.&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;/python-functions/stripe_webhook/main.py&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;\&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-  &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--target&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;stripe_webhook&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;\&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-  &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--debug&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;\&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-  &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--port&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Serving&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Flask&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;app&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s1&quot;&gt;&apos;stripe_webhook&apos;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debug&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;mode:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;WARNING:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;This&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;development&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;server.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Do&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;not&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;use&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;it&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;in&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;production&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;deployment.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Use&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;production&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;WSGI&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;server&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;instead.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Running&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;all&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;addresses&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mf&quot;&gt;0.0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Running&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;http://127.0.0.1:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Press&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;CTRL&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;+&lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;quit&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Restarting&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;with&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;watchdog&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;windowsapi&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debugger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;active&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;!&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debugger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;PIN:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;XXX-XXX&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;h2 id=&quot;id-stripe-cli&quot;&gt;Stripe CLI&lt;/h2&gt;
-
-&lt;h3 id=&quot;id-set-up-local-forwarding&quot;&gt;Set up local forwarding&lt;/h3&gt;
-
-&lt;p&gt;Once the function is running locally you can use the &lt;a href=&quot;https://stripe.com/docs/stripe-cli&quot;&gt;stripe cli&lt;/a&gt; to (1) forward events to a local endpoint and then (2) trigger some test events to see the response.&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;c&quot;&gt;# once function is running locally you can forward events to local endpoint&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;listen&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--forward-to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;p&gt;You should see something like this when local forwarding is set up:&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;n&quot;&gt;PS&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C:\Users\andre&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;listen&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--forward-to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Ready&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;!&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;You&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;are&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;using&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;API&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Version&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-11-15&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Your&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;webhook&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;signing&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;secret&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;xxx_xxxxxx&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;^&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;C&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;quit&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;h3 id=&quot;id-create-some-test-events&quot;&gt;Create some test events&lt;/h3&gt;
-
-&lt;div class=&quot;language-bash highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;c&quot;&gt;# create a test event&lt;/span&gt;
-stripe trigger payment_intent.succeeded
-&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;p&gt;You should see something like this for a successful test event creation:&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;n&quot;&gt;PS&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C:\Users\andre&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;trigger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;payment_intent.succeeded&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Setting&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;up&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;fixture&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;for:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;payment_intent&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Running&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;fixture&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;for:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;payment_intent&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Trigger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;succeeded&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;!&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Check&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;dashboard&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;for&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;event&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;details.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;p&gt;If the function as been invoked successfully then in the window from step 1 above you should see something like this:&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;n&quot;&gt;PS&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C:\Users\andre&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;listen&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--forward-to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Ready&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;!&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;You&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;are&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;using&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Stripe&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;API&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Version&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-11-15&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Your&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;webhook&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;signing&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;secret&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;xxx_xxxxxx&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;^&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;C&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;quit&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;   &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;charge.succeeded&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1UE7UhT6&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;   &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;payment_intent.succeeded&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1vzt9gAn&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;   &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;payment_intent.created&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1KR01wQ8&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;10&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;  &lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;lt;&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;200&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;POST&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;http://localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1UE7UhT6&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;  &lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;lt;&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;200&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;POST&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;http://localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1vzt9gAn&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2022&lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;-12-22&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;12&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;31&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;11&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;  &lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;lt;&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;--&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;200&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;POST&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;http://localhost:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;evt_3MHnvQFE3Qfj39xW1KR01wQ8&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;p&gt;Finally in the window where you triggered the functions framework to run you should just see the a json string with all the event info itself.&lt;/p&gt;
-
-&lt;div class=&quot;language-powershell highlighter-rouge&quot;&gt;&lt;div class=&quot;highlight&quot;&gt;&lt;pre class=&quot;highlight&quot;&gt;&lt;code&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;venv&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;PS&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C:\Users\andre\Documents\repos\stripe-webhook-gcp-function&lt;/span&gt;&lt;span class=&quot;err&quot;&gt;&amp;gt;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;functions-framework&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--source&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=.&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;/python-functions/stripe_webhook/main.py&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--target&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;stripe_webhook&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--debug&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nt&quot;&gt;--port&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Serving&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Flask&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;app&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s1&quot;&gt;&apos;stripe_webhook&apos;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debug&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;mode:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;WARNING:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;This&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;development&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;server.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Do&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;not&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;use&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;it&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;in&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;production&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;deployment.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;Use&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;a&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;production&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;WSGI&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;server&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;instead.&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Running&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;all&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;addresses&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mf&quot;&gt;0.0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Running&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;on&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;http://127.0.0.1:8081&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-
-&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Press&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;CTRL&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;+&lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;C&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;to&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;quit&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Restarting&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;with&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;watchdog&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;windowsapi&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debugger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;is&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;active&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;!&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
- &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;*&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;Debugger&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;PIN:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;107-679-323&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;id&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;evt_3MHnvQFE3Qfj39xW1UE7UhT6&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;object&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;event&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;api_version&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;2022-11-15&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;created&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;1671712265&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;data&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;object&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;id&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;ch_3MHnvQFE3Qfj39xW1ljeXQ0U&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;object&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;charge&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;amount&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2000&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;amount_captured&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;2000&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;amount_refunded&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; 
-&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;...&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;name&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;Jenny Rosen&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;phone&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;tracking_number&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;},&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;source&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;statement_descriptor&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;statement_descriptor_suffix&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;status&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;requires_payment_method&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;transfer_data&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;transfer_group&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;null&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;}},&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;livemode&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;n&quot;&gt;false&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;pending_webhooks&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;4&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;request&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;{&lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;id&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;req_BsagVXD6LQwqjH&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;idempotency_key&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;e36a0855-a9e6-441a-b9ca-181632fd43ad&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;},&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;type&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;:&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;payment_intent.created&quot;&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;span class=&quot;mf&quot;&gt;127.0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;0&lt;/span&gt;&lt;span class=&quot;o&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;nf&quot;&gt;1&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;-&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;-&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;p&quot;&gt;[&lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;22&lt;/span&gt;&lt;span class=&quot;n&quot;&gt;/Dec/2022&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;nx&quot;&gt;12:31:11&lt;/span&gt;&lt;span class=&quot;p&quot;&gt;]&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;s2&quot;&gt;&quot;POST / HTTP/1.1&quot;&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;mi&quot;&gt;200&lt;/span&gt;&lt;span class=&quot;w&quot;&gt; &lt;/span&gt;&lt;span class=&quot;o&quot;&gt;-&lt;/span&gt;&lt;span class=&quot;w&quot;&gt;
-&lt;/span&gt;&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;&lt;/div&gt;
-
-&lt;h2 id=&quot;id-thats-it&quot;&gt;Thats it&lt;/h2&gt;
-
-&lt;p&gt;That’s it, you can then add whatever additional logic you want to handle specific stripe webhook events and control what events make it to this webhook from within the stripe ui itself as needed.&lt;/p&gt;
-
-&lt;p&gt;The developer tools and experience with Stripe is really good and being able to so easily run a cloud function locally with realistic test data from stripe using these two cli’s (&lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;stripe&lt;/code&gt; and &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;functions-framework&lt;/code&gt;) is really nice, even if it did take me a few days to realize I needed to use that &lt;code class=&quot;language-plaintext highlighter-rouge&quot;&gt;.decode(&apos;utf-8&apos;)&lt;/code&gt; once the function was deployed to GCP cloud - there’s always going to be something that trips you up a little :)&lt;/p&gt;</content><author><name>Andrew Maguire</name></author><category term="cloud" /><category term="eng" /><category term="functions-framework" /><category term="gcp" /><category term="python" /><category term="stripe" /><category term="webhook" /><summary type="html">This took a couple of days of messing around so decided to make a post out of it.</summary></entry></feed>
+&lt;/ul&gt;</content><author><name>Andrew Maguire</name></author><category term="data-eng" /><category term="data" /><category term="data-eng" /><category term="etl" /><category term="malloy" /><category term="sql" /><summary type="html">I discovered Malloy recently in this great talk, it seems like a really interesting idea (a higher level abstraction or DSL on top of sql) with some great people behind it (looker founder who seems to really know his stuff).</summary></entry></feed>
