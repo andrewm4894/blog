@@ -1,0 +1,252 @@
+# Plugins in DeepSeek Harness's base bundle, from packages/bundle/base/cordis.patch.yml
+# at c66d0951. Descriptions are shortened from each package's README.
+- group: "Core"
+  plugins:
+    - id: agent-loop
+      does: "Runs turns and steps"
+    - id: agent
+      does: "Keeps track of running agents and defines the events they emit"
+    - id: agent-default-model
+      does: "Picks the model new agents start with"
+    - id: system-prompt
+      does: "Assembles the system prompt from sections"
+    - id: session
+      does: "Holds the session log"
+    - id: tools
+      does: "Registers tools and runs tool calls"
+    - id: tool-registry-native
+      does: "Offers tools to the model as normal function calls"
+    - id: tool-registry-ptc
+      does: "Lets the model call tools by writing a program instead"
+      off: true
+- group: "Models"
+  plugins:
+    - id: llm
+      does: "The common way to call any model"
+    - id: llm-deepseek
+      does: "Connects to DeepSeek with an API key"
+    - id: llm-deepseek-account
+      does: "Connects to DeepSeek with your account"
+    - id: llm-pi-ai
+      does: "Connects to many other providers"
+    - id: llm-retry
+      does: "Retries failed model requests"
+    - id: token-meter
+      does: "Measures how full the context is"
+    - id: auxiliary-model
+      does: "Sets a second model for side jobs"
+    - id: auxiliary-model-session-title
+      does: "Model choice for naming sessions"
+    - id: auxiliary-model-timeline-report
+      does: "Model choice for timeline reports"
+    - id: auxiliary-model-translation
+      does: "Model choice for translation"
+    - id: auxiliary-model-auto-review
+      does: "Model choice for auto review"
+    - id: deepseek-llm-api-extensions
+      does: "Lets plugins add extra fields to DeepSeek requests"
+- group: "Sign-in"
+  plugins:
+    - id: authorization
+      does: "Runs sign-in flows that need a person"
+    - id: deepseek-account
+      does: "Signs you in to DeepSeek through the browser"
+    - id: deepseek-auth
+      does: "Chooses between your API key and your account"
+    - id: credentials
+      does: "Stores keys on your machine"
+- group: "Files and shell"
+  plugins:
+    - id: tool-fs
+      does: "Tools to read, write and edit files, and view images"
+    - id: tool-fs-search
+      does: "Tools to find files and search inside them"
+    - id: fs-sandbox
+      does: "Keeps file changes inside the workspace"
+    - id: fs-observation-policy
+      does: "Makes the model read a file before changing it"
+      off: true
+    - id: tool-bash
+      does: "The Bash tool, on Mac and Linux"
+    - id: tool-pwsh
+      does: "The PowerShell tool, on Windows"
+    - id: bash-sandbox
+      does: "Runs Bash commands in the sandbox"
+    - id: pwsh-sandbox
+      does: "Runs PowerShell commands in the sandbox"
+    - id: shell-env
+      does: "Sets the environment variables shell commands get"
+    - id: subprocess
+      does: "Starts and manages processes"
+    - id: jobs
+      does: "Keeps track of background jobs"
+    - id: tool-jobs
+      does: "Tools to check on and stop background jobs"
+    - id: ptc-runtime
+      does: "Runs TypeScript programs"
+- group: "Web and MCP"
+  plugins:
+    - id: web
+      does: "The common way to search and fetch"
+    - id: tool-web
+      does: "The web search and fetch tools"
+    - id: web-search-deepseek
+      does: "Search through DeepSeek's Messages API"
+    - id: web-deepseek-api
+      does: "DeepSeek's own search and fetch APIs"
+    - id: web-fetch-http
+      does: "Fetches pages directly"
+    - id: mcp-resources
+      does: "Finds and reads resources from MCP servers"
+- group: "Guardrails"
+  plugins:
+    - id: sandbox
+      does: "Confines processes, using what each operating system offers"
+    - id: sandbox-policy
+      does: "Decides what each call may touch"
+    - id: approval
+      does: "Asks for one-off approval"
+    - id: permission
+      does: "Presets that combine sandbox and approval settings"
+    - id: timeout-policy
+      does: "Sets a time limit on tool calls"
+    - id: repeat-tool-reminder
+      does: "Points out repeated identical calls"
+    - id: remote-access
+      does: "Limits what other people connected to your session can do"
+- group: "Planning"
+  plugins:
+    - id: tool-todo
+      does: "The to-do list tool"
+    - id: plan-mode
+      does: "Plan first, then get your review before acting"
+    - id: goal
+      does: "Remembers one goal for a session"
+    - id: goal-round-driver
+      does: "Keeps working on the goal while the agent is idle"
+    - id: command-goal
+      does: "The /goal command"
+    - id: tool-goal
+      does: "Tools for the model to read and update the goal"
+- group: "Subagents"
+  plugins:
+    - id: subagent
+      does: "The common way to hand work to another agent"
+    - id: subagent-spawn-in-process
+      does: "Starts a subagent with a fresh history"
+    - id: subagent-fork-in-process
+      does: "Starts a subagent that inherits the history so far"
+    - id: tool-subagent
+      does: "The tool for handing work to a subagent"
+    - id: tool-subagent-fork
+      does: "The same tool, for forked subagents"
+    - id: tool-subagent-control
+      does: "Tools to message, interrupt and wait for subagents"
+    - id: agent-team
+      does: "A shared task board for a team of agents"
+    - id: tool-agent-team
+      does: "Tools for using the task board"
+- group: "Saving context"
+  plugins:
+    - id: compaction-basic
+      does: "Summarizes older history as the context fills up"
+    - id: command-compact
+      does: "The /compact command"
+    - id: tool-result-pruner
+      does: "Shortens oversized tool results"
+    - id: image-offload
+      does: "Handles requests rejected for too many images"
+    - id: spill-policy
+      does: "Moves long tool results into files"
+    - id: spill-local
+      does: "Saves those files on your machine"
+- group: "Instructions and skills"
+  plugins:
+    - id: agent-instructions
+      does: "Loads AGENTS.md and CLAUDE.md"
+    - id: skill
+      does: "Combines skills from every source"
+    - id: skill-filesystem
+      does: "Finds skills on your machine"
+    - id: tool-skill
+      does: "Shows the model its skills and loads them"
+    - id: upstream-skills
+      does: "Downloads skills that app vendors publish on GitHub"
+    - id: cli-account
+      does: "Connects vendors' command-line apps and their accounts"
+    - id: working-directory
+      does: "Changes a session's folder"
+    - id: working-directory-context
+      does: "Tells the model which folder it's in"
+    - id: session-environment
+      does: "Tracks the other folders a session can use"
+- group: "Talking to you"
+  plugins:
+    - id: user-questions
+      does: "Passes questions to you and answers back"
+    - id: commands
+      does: "Registers slash commands"
+    - id: command-feedback
+      does: "The /feedback command"
+- group: "Saved sessions"
+  plugins:
+    - id: session-persistence-jsonl
+      does: "Saves each session log to disk"
+    - id: session-data-persisted
+      does: "Opens, creates and forks saved sessions"
+    - id: session-checkpoint-policy
+      does: "Saves at key moments so a crash loses nothing important"
+    - id: session-projection
+      does: "Works out current state, such as to-dos, from the log"
+    - id: session-projection-cache
+      does: "Caches that state so sessions open faster"
+    - id: session-query-sqlite
+      does: "Full-text search over past sessions"
+    - id: session-search-sqlite
+      does: "Search for matching text in past sessions"
+    - id: session-title
+      does: "Stores session titles"
+    - id: session-title-llm
+      does: "Asks a model to name the session"
+    - id: attachment-local
+      does: "Stores attached images"
+    - id: storage
+      does: "The common way to store other data"
+    - id: storage-json
+      does: "Stores it as JSON files"
+    - id: storage-domain
+      does: "Checks stored data and announces changes"
+- group: "Reporting"
+  plugins:
+    - id: session-log-deepseek
+      does: "Sends the session log along with requests to DeepSeek's official API"
+    - id: plugin-package-inventory-deepseek
+      does: "Sends the list of active plugins with those requests"
+    - id: session-telemetry-otel
+      does: "Sends the session log when you submit feedback"
+    - id: otel
+      does: "The shared connection that telemetry uses"
+- group: "App plumbing"
+  plugins:
+    - id: plugin-manager
+      does: "Installs and enables plugins"
+    - id: tool-plugin-manager
+      does: "Lets an agent manage plugins"
+      off: true
+    - id: config-editor
+      does: "Saves and applies config changes"
+    - id: settings
+      does: "Shows plugin settings as forms"
+    - id: hmr
+      does: "Reloads plugins and config when files change"
+    - id: timer
+      does: "Timers for other plugins"
+    - id: typert
+      does: "Stores type information for the app's API"
+    - id: typert-loader
+      does: "Loads that information from each plugin"
+    - id: typert-gateway
+      does: "Carries calls between the UI and the harness"
+    - id: agent-preset-registry
+      does: "Sets up agents from presets"
+      off: true

@@ -1,4 +1,60 @@
 (function () {
+  // Tabs. The open tab lives in the URL hash, so each one can be linked to.
+  // A #step-3 link opens the tab with the step-through in it.
+  var bar = document.querySelector('.tabs');
+  var tabs = Array.from(bar.querySelectorAll('[role="tab"]'));
+
+  function fromHash() {
+    var name = location.hash.startsWith('#step-') ? 'one-turn' : location.hash.slice(1);
+    return tabs.find(function (tab) { return tab.dataset.tab === name; });
+  }
+
+  function show(tab) {
+    tabs.forEach(function (other) {
+      var open = other === tab;
+      other.setAttribute('aria-selected', open);
+      other.tabIndex = open ? 0 : -1;
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !open;
+    });
+  }
+
+  function open(name) {
+    var tab = tabs.find(function (t) { return t.dataset.tab === name; });
+    if (tab.getAttribute('aria-selected') !== 'true') history.pushState(null, '', '#' + name);
+    show(tab);
+    return tab;
+  }
+
+  bar.addEventListener('click', function (e) {
+    var tab = e.target.closest('[role="tab"]');
+    if (tab) open(tab.dataset.tab);
+  });
+
+  bar.addEventListener('keydown', function (e) {
+    var move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!move) return;
+    e.preventDefault();
+    var i = (tabs.indexOf(document.activeElement) + move + tabs.length) % tabs.length;
+    open(tabs[i].dataset.tab).focus();
+  });
+
+  document.querySelectorAll('.tab-next').forEach(function (next) {
+    next.hidden = false;
+    next.addEventListener('click', function (e) {
+      if (!e.target.dataset.tab) return;
+      open(e.target.dataset.tab).focus({ preventScroll: true });
+      bar.scrollIntoView();
+    });
+  });
+
+  window.addEventListener('popstate', function () { show(fromHash() || tabs[0]); });
+
+  bar.hidden = false;
+  show(fromHash() || tabs[0]);
+  if (fromHash()) bar.scrollIntoView();
+})();
+
+(function () {
   var root = document.getElementById('turn');
   var stops = Array.from(root.querySelectorAll('.stop'));
   var events = Array.from(root.querySelectorAll('.turn-log li'));
@@ -44,7 +100,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target.closest && e.target.closest('#nudge')) return;
+    if (e.defaultPrevented || root.closest('[hidden]')) return;
     if (e.key === 'ArrowRight') go(1);
     if (e.key === 'ArrowLeft') go(-1);
   });
@@ -54,6 +110,7 @@
   });
 
   window.addEventListener('hashchange', function () {
+    if (!location.hash.startsWith('#step-')) return;
     current = fromHash();
     render();
   });
@@ -184,4 +241,53 @@
 
   root.hidden = false;
   showState();
+})();
+
+(function () {
+  // Real dependencies between a few of the harness's plugins. A plugin runs
+  // when it is switched on and every service it needs has a running provider.
+  var root = document.getElementById('plugs');
+  var result = root.querySelector('.plugs-result');
+  var plugins = Array.from(root.querySelectorAll('li')).map(function (li) {
+    return {
+      id: li.dataset.plugin,
+      provides: li.dataset.provides,
+      needs: li.dataset.needs ? li.dataset.needs.split(' ') : [],
+      li: li,
+      box: li.querySelector('input'),
+      state: li.querySelector('.plugs-state')
+    };
+  });
+
+  function render() {
+    var running = plugins.filter(function (p) { return p.box.checked; });
+    function missing(p) {
+      return p.needs.filter(function (service) {
+        return !running.some(function (other) { return other.provides === service; });
+      });
+    }
+    for (var before = -1; before !== running.length;) {
+      before = running.length;
+      running = running.filter(function (p) { return !missing(p).length; });
+    }
+
+    plugins.forEach(function (p) {
+      var on = running.includes(p);
+      p.li.className = on ? 'is-running' : p.box.checked ? 'is-waiting' : 'is-off';
+      p.state.textContent = on ? 'running' : p.box.checked ? 'waiting for ' + missing(p).join(', ') : 'off';
+    });
+
+    function isRunning(id) {
+      return running.some(function (p) { return p.id === id; });
+    }
+    if (!isRunning('agent-loop')) result.textContent = 'No agent loop, so no turns can run.';
+    else if (!isRunning('tool-bash')) result.textContent = 'Turns still run, but the model can\'t use the shell.';
+    else if (!isRunning('repeat-tool-reminder')) result.textContent = 'Turns run as before, but nothing points out repeated calls.';
+    else result.textContent = 'Turns run normally.';
+  }
+
+  root.addEventListener('change', render);
+  plugins.forEach(function (p) { p.box.hidden = false; });
+  root.querySelector('.plugs-hint').hidden = false;
+  render();
 })();
